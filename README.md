@@ -38,6 +38,20 @@ Select code in your editor and ask "explain this", or name the target:
 
 `/explain-code` is how Claude Code calls a skill by name. In other agents, asking in plain words works too.
 
+In [agentic.nvim](https://github.com/mdudeja/agentic.nvim), you can map a key that opens the prompt with the selection attached and `/explain-code` filled in:
+
+```lua
+keys = {
+  {
+    ["<leader>ae"] = {
+      mode = "v",
+      desc = "Agentic: Explain selection",
+      action = function() require("agentic.context").global_visual_prompt("explain-code") end,
+    },
+  },
+},
+```
+
 ### The learning log
 
 The first time you use it, the skill offers to keep a log of the concepts it has explained. If you decline, it saves that choice and doesn't ask again.

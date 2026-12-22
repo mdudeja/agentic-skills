@@ -60,7 +60,7 @@ How the code reaches the agent:
 | Where | How |
 |---|---|
 | VS Code extension | The selection is attached to the message |
-| Neovim (`agentic.nvim`) | `<leader>av` in visual mode opens the composer with the selection attached as `@file:start-end` |
+| Neovim (`agentic.nvim`) | `<leader>ae` in visual mode opens the composer with the selection attached and `/explain-code` filled in |
 | Terminal | `path:10-40`, a symbol, a file, or pasted code |
 
 ### Behaviour
@@ -149,7 +149,7 @@ Tested on 2026-12-22 with Claude Code (Sonnet 5) in fresh sessions with a tempor
 ### Phase 2: convenience, after some real use
 
 - [ ] Find out why the skill doesn't use the indexer when it is available, and whether using it would improve the explanations
-- [ ] Visual-mode mapping for `agentic.nvim` that attaches the selection, as `<leader>av` does, and fills in `/explain-code`
+- [x] Visual-mode mapping for `agentic.nvim` that attaches the selection, as `<leader>av` does, and fills in `/explain-code`. The mapping is in the Neovim config, not the plugin, which only provides the action. The plugin now also sends the file path and line numbers with attached code; before, the agent got only the code
 - [ ] Tune the wording and description from real use
 - [ ] A check that the indexer tools and flags mentioned in skills exist in the installed CLI
 - [ ] Decide on a quiz mode. Spaced repetition needs review dates, so wait until the log has a few weeks of entries
