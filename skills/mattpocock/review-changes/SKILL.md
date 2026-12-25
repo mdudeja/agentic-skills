@@ -21,6 +21,8 @@ The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
+If the `agentic-indexer` tools are available, call `changes` with `since` set to the commit `git merge-base <fixed-point> HEAD` prints. Its answer, the **change map**, lists the changed declarations, how the changed files use each other, and the tests to run. It goes to both sub-agents.
+
 ### 2. Identify the spec source
 
 Look for the originating spec, in this order:
@@ -57,6 +59,10 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 ### 4. Spawn both sub-agents in parallel
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
+
+When you have a change map, put it in both prompts, followed by:
+
+> Navigate with the agentic-indexer tools. For every changed or removed declaration that other files can use, call `references` and check that each caller outside the diff still works with the new behaviour. Before a finding rests on a caller, or on there being none, confirm it: read the calling line, and search for the name as text, including any name it is re-exported under.
 
 **Standards sub-agent prompt** should include:
 

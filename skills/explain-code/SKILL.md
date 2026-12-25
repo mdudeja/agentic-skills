@@ -35,7 +35,12 @@ If the log can't be read, for example because permission was denied, explain nor
 
 ### 3. Get enough context
 
-Read the enclosing function or type, and whatever callers and callees you need to say why the code exists. Stop when you can explain it. If the agentic-indexer mcp and its tools are available, use them before searching by text: `references` to find callers and `read` for single symbols. Otherwise search and read the files.
+Find who uses the code, because its callers say why it exists:
+
+- If the `agentic-indexer` tools are available, call `references` on the enclosing function or type. Then `read` the one or two callers that show its purpose best, and any callee the explanation depends on, by symbol rather than by whole file.
+- Otherwise, search for its name, and read the same callers and callees in their files.
+
+Mention a caller only after reading the calling line, since a match by name can be something else. Stop when you can explain what the code does and why it exists.
 
 ### 4. Choose the concepts, and log them
 

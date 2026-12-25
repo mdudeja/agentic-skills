@@ -148,7 +148,7 @@ Tested on 2026-12-22 with Claude Code (Sonnet 5) in fresh sessions with a tempor
 
 ### Phase 2: convenience, after some real use
 
-- [ ] Find out why the skill doesn't use the indexer when it is available, and whether using it would improve the explanations
+- [x] Find out why the skill doesn't use the indexer when it is available, and whether using it would improve the explanations. Tested on 2026-12-26 with Claude Code (Sonnet 5.6) on a larger repo: the old wording used it in 5 of 6 runs, and the new one, which makes the call part of step 3, in 6 of 6. The run that skipped it was given exact line numbers, as in the first test, and never named the caller. Otherwise the explanations were about equally good
 - [x] Visual-mode mapping for `agentic.nvim` that attaches the selection, as `<leader>av` does, and fills in `/explain-code`. The mapping is in the Neovim config, not the plugin, which only provides the action. The plugin now also sends the file path and line numbers with attached code; before, the agent got only the code
 - [ ] Tune the wording and description from real use
 - [ ] A check that the indexer tools and flags mentioned in skills exist in the installed CLI
