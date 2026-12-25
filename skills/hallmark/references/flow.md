@@ -102,7 +102,7 @@ Hallmark is tuned for Claude Code, Codex CLI and OpenCode. This section tunes ex
 
 | Lever | Claude Code | Codex CLI | OpenCode |
 | --- | --- | --- | --- |
-| Skill path | `~/.claude/skills/hallmark`, `/hallmark` | `~/.agents/skills/hallmark`, `$hallmark` (implicit invocation on) | `~/.config/opencode/skills` plus the Claude and Codex paths; `/hallmark` |
+| Skill path | `~/.claude/skills/hallmark`, `/hallmark` | `~/.agents/skills/hallmark`, `$hallmark` (implicit invocation off) | `~/.config/opencode/skills` plus the Claude and Codex paths; `/hallmark` |
 | Subagents | yes | none; the fresh-context review runs in-thread and says so | yes (`@general`); parallel work allowed |
 | Questions | AskUserQuestion | plain chat text, once, then wait | plain chat text, once, then wait |
 | Browser preview | preview pane | none; relay paths | none; relay paths |

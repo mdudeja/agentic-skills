@@ -14,14 +14,14 @@ By other authors, with small changes listed in each folder's `CREDITS.md`. Some 
 | Skill | What it does | Uses |
 |---|---|---|
 | [hallmark](skills/hallmark/SKILL.md) | Designs web pages that don't look generated. Needs Bun; its browser checks also need `puppeteer-core` and Brave, Chrome or Chromium. | |
-| [code-review](skills/mattpocock/code-review/SKILL.md) | Reviews changes against the repo's standards and against the issue or spec. | `issues` (optional) |
+| [review-changes](skills/mattpocock/review-changes/SKILL.md) | Reviews changes against the repo's standards and against the issue or spec. | `issues` (optional) |
 | [codebase-design](skills/mattpocock/codebase-design/SKILL.md) | Vocabulary and principles for designing deep modules. | |
 | [domain-modeling](skills/mattpocock/domain-modeling/SKILL.md) | Builds a project's glossary and records decisions. | |
 | [grill-me](skills/mattpocock/grill-me/SKILL.md) | Interviews you to sharpen a plan. | `grilling` |
 | [grill-with-docs](skills/mattpocock/grill-with-docs/SKILL.md) | The same, writing the glossary and decisions as you go. | `grilling`, `domain-modeling` |
 | [grilling](skills/mattpocock/grilling/SKILL.md) | The interview method the other two use. | |
 | [improve-codebase-architecture](skills/mattpocock/improve-codebase-architecture/SKILL.md) | Finds modules worth restructuring and reports them as a web page. | `codebase-design`, `grilling`, `domain-modeling` |
-| [tdd](skills/mattpocock/tdd/SKILL.md) | Test-driven development, one test at a time. | `codebase-design`, `code-review` |
+| [tdd](skills/mattpocock/tdd/SKILL.md) | Test-driven development, one test at a time. | `codebase-design`, `review-changes` |
 | [teach](skills/mattpocock/teach/SKILL.md) | Teaches a topic over several sessions, in its own folder. | |
 | [writing-for-agents](skills/mattpocock/writing-for-agents/SKILL.md) | How to write skills and `AGENTS.md` files. | |
 
@@ -48,14 +48,14 @@ To uninstall, delete the link: the one in `~/.config/agentic/skills` if you used
 
 ## Using explain-code
 
-Select code in your editor and ask "explain this", or name the target:
+The skill runs only when you call it by name, so it never starts in the middle of other work. Select code in your editor and type `/explain-code`, or add a target or a focus:
 
 ```
 /explain-code src/parser.ts:40-90
 /explain-code focus on the generics
 ```
 
-`/explain-code` is how Claude Code calls a skill by name. In other agents, asking in plain words works too.
+`/explain-code` is how Claude Code calls a skill by name. In Codex it is `$explain-code`.
 
 In [agentic.nvim](https://github.com/mdudeja/agentic.nvim), you can map a key that opens the prompt with the selection attached and `/explain-code` filled in:
 

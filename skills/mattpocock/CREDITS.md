@@ -6,4 +6,5 @@ This is a selection of that repo's skills, not all of them.
 
 Changed in this copy:
 
-- `code-review` fetches issues with this repo's `issues` skill, instead of relying on `setup-matt-pocock-skills`, which isn't included.
+- `code-review` is renamed `review-changes`, because Claude Code has a built-in `/code-review`.
+- `review-changes` fetches issues with this repo's `issues` skill, instead of relying on `setup-matt-pocock-skills`, which isn't included.

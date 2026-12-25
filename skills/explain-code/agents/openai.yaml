@@ -1,3 +1,5 @@
 interface:
   display_name: "Explain Code"
   short_description: "Explain a piece of code so the user learns from it"
+policy:
+  allow_implicit_invocation: false
