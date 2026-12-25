@@ -1,6 +1,7 @@
 ---
 name: issues
 description: Log and fetch a project's issues, across its remote tracker (GitHub, GitLab, Jira) and a local log for requests that arrive by email, WhatsApp or phone. Use when the user pastes a client's message to log, names an issue by ID (`#123`, `L-007`), asks what is open, or closes or moves an issue, or when another skill needs an issue's contents. Not for pull requests or for doing the work an issue asks for.
+argument-hint: "log <message> | <id> | open | close <id> | move <id>"
 ---
 
 # Issues

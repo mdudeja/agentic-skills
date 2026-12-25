@@ -2,6 +2,7 @@
 name: explain-code
 description: Explain a piece of code so the user learns from it, covering what it does and the language features, data structures, algorithms and patterns worth knowing, and adapting to what they have learned before. Use when the user selects or points at code and asks to have it explained or taught ("explain this", "teach me what's going on here", "walk me through this function"), or asks "what have I learned so far?" or "what do I know about Go?", which is answered from this skill's learning log, not from memory. Not for debugging, code review, making changes, or a quick factual question about code.
 disable-model-invocation: true
+argument-hint: "[path:10-40 | symbol | file] [focus on ...]"
 ---
 
 # Explain code
