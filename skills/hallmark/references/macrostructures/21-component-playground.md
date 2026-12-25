@@ -18,4 +18,4 @@ Mono is legal here only inside the code blocks (64); tab labels and captions sta
 **Sample opening lines** (tangible: open on a real example, not a claim):
 > *"Try it inline. Then take it home."* Two short imperatives.
 > *"Every example is editable. Every output is real."* Pairs the claim with its proof.
-> *"From `npm install` to your first chart in eight lines."* Names the step count, makes a concrete promise.
+> *"From `bun install` to your first chart in eight lines."* Names the step count, makes a concrete promise.

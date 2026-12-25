@@ -1,14 +1,22 @@
 # agentic-skills
 
-Agent skills for everyday development work. Each skill is a folder in `skills/` with a `SKILL.md`. There is no build step. Plans are in `docs/plans/`.
+Agent skills for everyday development work. Each skill is a folder with a `SKILL.md`, in `skills/` or, for a set imported from one author, in `skills/<author>/`. There is no build step. Plans are in `docs/plans/`.
 
-## Rules for every skill
+## Rules for skills
 
-1. **Self-contained.** Everything a skill needs is in `skills/<name>/`. Don't link to files outside it: users install single folders, so those links would break.
+These apply in full to skills written here. For imported ones, see [Imported skills](#imported-skills).
+
+1. **Self-contained.** A skill's files are all in its own folder. Don't link to files outside it: users install single folders, so those links would break. To reuse what another skill already says, call that skill by name instead of copying its text.
 2. **The indexer is optional.** Write "if the agentic-indexer tools are available, use them for X; otherwise read the files". Mention few of its tools, so there is little to go stale.
-3. **Installed one at a time.** Nobody gets a skill they didn't choose.
-4. **User data lives in `~/.config/agentic-skills/`**, never in this repo or in the project being worked on. Creating it is opt-in.
+3. **Installed one at a time.** Nobody gets a skill they didn't choose. If a skill needs another one, the README says so, so the user can install both.
+4. **Data about the user lives in `~/.config/agentic-skills/`**, never in this repo or in the project being worked on. Creating it is opt-in. Data about a project, such as hallmark's `.hallmark/` design log, belongs in that project.
 5. **User data stays small to read.** Split anything that grows, so a skill loads only the part it needs.
 6. **Narrow descriptions.** The description decides when a skill loads. Say what it is for and what it is not for.
 7. **Works in any agent.** Skills are shared between Claude Code, Codex, Gemini CLI and others. Don't depend on one agent's tools or settings.
 8. **No raw course material.** It is often copyrighted and this repo is public, so never commit it, even temporarily. Write our own distilled checklists and trade-offs.
+
+## Imported skills
+
+Skills by other authors stay close to the originals, so later updates are easy to bring in. They don't have to follow every rule above. Change only what is broken or doesn't fit how skills are installed here, such as a reference to a skill we didn't import or an automatic install.
+
+Keep the original licence in the imported folder, with a `CREDITS.md` that links the source and lists what was changed.
