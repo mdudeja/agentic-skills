@@ -2,8 +2,6 @@
 
 Status: **phase 1 is built, installed and tested, awaiting review.** Nothing is committed yet.
 
-This plan came out of a design conversation in the `agentic_indexer_v2` repo and is meant to be enough to continue from without it.
-
 ## Purpose
 
 A home for agent skills used in real development work. Developers rarely have time for separate learning sessions, so the skills attach to work they are already doing.
