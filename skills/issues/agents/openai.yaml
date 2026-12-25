@@ -1,0 +1,3 @@
+interface:
+  display_name: "Issues"
+  short_description: "Log and fetch issues, remote and local"

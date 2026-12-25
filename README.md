@@ -5,6 +5,25 @@ Skills for coding agents, for real development work. They follow the `SKILL.md` 
 | Skill | What it does |
 |---|---|
 | [explain-code](skills/explain-code/SKILL.md) | Explains code you point at and teaches the language features, data structures and algorithms in it. Can keep a log, so later explanations skip what you already know. |
+| [issues](skills/issues/SKILL.md) | Logs client requests that arrive by email, WhatsApp or phone as files in the project, and fetches issues from that log or from GitHub, GitLab and other trackers. |
+
+### Imported skills
+
+By other authors, with small changes listed in each folder's `CREDITS.md`. Some use other skills, so install those too.
+
+| Skill | What it does | Uses |
+|---|---|---|
+| [hallmark](skills/hallmark/SKILL.md) | Designs web pages that don't look generated. Needs Bun; its browser checks also need `puppeteer-core` and Brave, Chrome or Chromium. | |
+| [code-review](skills/mattpocock/code-review/SKILL.md) | Reviews changes against the repo's standards and against the issue or spec. | `issues` (optional) |
+| [codebase-design](skills/mattpocock/codebase-design/SKILL.md) | Vocabulary and principles for designing deep modules. | |
+| [domain-modeling](skills/mattpocock/domain-modeling/SKILL.md) | Builds a project's glossary and records decisions. | |
+| [grill-me](skills/mattpocock/grill-me/SKILL.md) | Interviews you to sharpen a plan. | `grilling` |
+| [grill-with-docs](skills/mattpocock/grill-with-docs/SKILL.md) | The same, writing the glossary and decisions as you go. | `grilling`, `domain-modeling` |
+| [grilling](skills/mattpocock/grilling/SKILL.md) | The interview method the other two use. | |
+| [improve-codebase-architecture](skills/mattpocock/improve-codebase-architecture/SKILL.md) | Finds modules worth restructuring and reports them as a web page. | `codebase-design`, `grilling`, `domain-modeling` |
+| [tdd](skills/mattpocock/tdd/SKILL.md) | Test-driven development, one test at a time. | `codebase-design`, `code-review` |
+| [teach](skills/mattpocock/teach/SKILL.md) | Teaches a topic over several sessions, in its own folder. | |
+| [writing-for-agents](skills/mattpocock/writing-for-agents/SKILL.md) | How to write skills and `AGENTS.md` files. | |
 
 ## Install
 
@@ -83,6 +102,18 @@ The log is outside your project, so your agent may ask before reading or writing
 }
 ```
 
+## Using issues
+
+Paste a client's message and ask to log it, or refer to an issue by its ID:
+
+```
+/issues log this, WhatsApp from Priya: "the total is wrong again..."
+/issues what's open?
+/issues move L-007 to GitHub
+```
+
+Each local issue is a file in the project, `docs/issues/L-007-<title>.md`. The first time you log one, the skill asks whether to keep the log in git or only on your machine, and records that, along with the project's remote tracker, in `docs/agents/issue-tracker.md`.
+
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). Imported skills keep their own licence, in their folder.
