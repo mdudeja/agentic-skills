@@ -29,6 +29,10 @@ Prompt each sub-agent with a separate technical brief (file paths, coupling deta
 
 Include both [SKILL.md](SKILL.md) vocabulary and GLOSSARY.md vocabulary in the brief so each sub-agent names things consistently with the architecture language and the project's domain language.
 
+Put this in every brief:
+
+> Read-only: don't change anything in the repo; put throwaway scripts in the OS temp directory.
+
 Each sub-agent outputs:
 
 1. Interface (types, methods, params, plus invariants, ordering, error modes)

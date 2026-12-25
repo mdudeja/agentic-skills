@@ -21,7 +21,10 @@ The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
-If the `agentic-indexer` tools are available, call `changes` with `since` set to the commit `git merge-base <fixed-point> HEAD` prints. Its answer, the **change map**, lists the changed declarations, how the changed files use each other, and the tests to run. It goes to both sub-agents.
+If the `agentic-indexer` tools are available, build a **change map**:
+
+1. Call `changes` with `since` set to the commit `git merge-base <fixed-point> HEAD` prints. It lists the changed declarations, how the changed files use each other, and the tests to run.
+2. Call `references`, with `precise` on and `text_mentions` off, on each declaration whose behaviour changed or that was removed, if other files can use it. Keep the callers outside the diff, including any that only the language server found.
 
 ### 2. Identify the spec source
 
@@ -58,11 +61,13 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
-Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
+Issue both sub-agent calls together, in the foreground, and aggregate the reports they return. Put this in both prompts:
 
-When you have a change map, put it in both prompts, followed by:
+> Read-only: don't change anything in the repo; put throwaway scripts in the OS temp directory.
 
-> Navigate with the agentic-indexer tools. For every changed or removed declaration that other files can use, call `references` and check that each caller outside the diff still works with the new behaviour. Before a finding rests on a caller, or on there being none, confirm it: read the calling line, and search for the name as text, including any name it is re-exported under.
+When you have a change map, put the `changes` part in both prompts. Give the callers to the Spec sub-agent only, or to the Standards one if there is no spec, with:
+
+> These are the callers outside the diff, already looked up, so there is no need to search for them again. Read each one and check that it still works with the new behaviour. Name every caller that breaks in your report, with its file and line, even when several break for the same reason. Entries under "Same name, not linked" may be a different symbol: check that first.
 
 **Standards sub-agent prompt** should include:
 

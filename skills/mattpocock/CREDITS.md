@@ -10,3 +10,4 @@ Changed in this copy:
 - `review-changes` fetches issues with this repo's `issues` skill, instead of relying on `setup-matt-pocock-skills`, which isn't included.
 - `review-changes` and `improve-codebase-architecture` have an `argument-hint`.
 - `improve-codebase-architecture` and `review-changes` use the `agentic-indexer` tools when they are available.
+- `review-changes`, `improve-codebase-architecture`, `codebase-design` and `grilling` tell their sub-agents not to change the repo.

@@ -26,9 +26,13 @@ This command is _informed_ by the project's domain model and built on a shared d
 
 Read the project's domain glossary (`GLOSSARY.md`) and any ADRs in the area you're touching first.
 
-Then spawn a sub-agent with a fresh context window to walk the codebase. When the `agentic-indexer` tools are available, put this in its prompt:
+Then spawn a sub-agent with a fresh context window to walk the codebase. Put this in its prompt:
 
-> Navigate with the agentic-indexer tools: `outline` for a module's interface, `references` for its callers, `graph` for what crosses a seam. Read a file once they have told you which part matters. Before a finding rests on a caller, or on there being none, confirm it: read the calling line, and search for the name as text, including any name it is re-exported under.
+> Read-only: don't change anything in the repo; put throwaway scripts in the OS temp directory.
+
+When the `agentic-indexer` tools are available, add:
+
+> Navigate with the agentic-indexer tools: `outline` for a module's interface, `references` with `precise` on for its callers, `graph` for what crosses a seam. Read a file once they have told you which part matters. Before a finding rests on a caller, read the calling line. Before it rests on there being none, check the text mentions `references` lists. Entries under "Same name, not linked" may be a different symbol.
 
 Don't follow rigid heuristics; explore organically and note where you experience friction:
 
