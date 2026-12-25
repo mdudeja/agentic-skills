@@ -114,6 +114,15 @@ Paste a client's message and ask to log it, or refer to an issue by its ID:
 
 Each local issue is a file in the project, `docs/issues/L-007-<title>.md`. The first time you log one, the skill asks whether to keep the log in git or only on your machine, and records that, along with the project's remote tracker, in `docs/agents/issue-tracker.md`.
 
+## Thanks
+
+The imported skills are other people's work, shared under the MIT licence. Thank you to:
+
+- **[Matt Pocock](https://github.com/mattpocock)**, for the engineering, writing and teaching skills from [mattpocock/skills](https://github.com/mattpocock/skills).
+- **The Hallmark contributors**, for the design skill from [Nutlope/hallmark](https://github.com/Nutlope/hallmark).
+
+The copies here are adapted to this repo, and each folder's credits list what changed: [mattpocock](skills/mattpocock/CREDITS.md), [hallmark](skills/hallmark/CREDITS.md). If you like these skills, visit the originals: they are the complete, up-to-date versions.
+
 ## Licence
 
 [MIT](LICENSE). Imported skills keep their own licence, in their folder.
