@@ -1,13 +1,16 @@
 ---
 name: explain-code
 description: Explain a piece of code so the user learns from it, covering what it does and the language features, data structures, algorithms and patterns worth knowing, and adapting to what they have learned before. Use when the user selects or points at code and asks to have it explained or taught ("explain this", "teach me what's going on here", "walk me through this function"), or asks "what have I learned so far?" or "what do I know about Go?", which is answered from this skill's learning log, not from memory. Not for debugging, code review, making changes, or a quick factual question about code.
+disable-model-invocation: true
 ---
 
 # Explain code
 
 Help the user understand real code they are working with, and learn something reusable from it. Do not change the code.
 
-## 1. Find the code
+## Process
+
+### 1. Find the code
 
 Use the target in the request: a `path:10-40` range, a symbol, a file, pasted code, or the editor selection. An explicit target wins over a selection. If there is none, ask which code they mean.
 
@@ -15,13 +18,13 @@ If the request has a focus ("focus on the generics"), spend the explanation ther
 
 For a whole file or a large range, explain the overall structure and the one or two parts that matter most, then offer to go deeper on the others.
 
-## 2. Check the learning log
+### 2. Check the learning log
 
 Read `~/.config/agentic-skills/learning/profile.md`. Use your file tools for the log, not shell commands, which may need extra permission. Writing a file creates its folder.
 
 Only this file decides whether logging is on:
 
-- **`profile.md` doesn't exist:** read `first-use.md`, next to this file, and follow it after the explanation.
+- **`profile.md` doesn't exist:** read [first-use.md](./first-use.md), and follow it after the explanation.
 - **`Logging: off`:** explain normally. Don't read or write the log, and don't mention it.
 - **`Logging: on`:** note the known languages, then look up concepts in `general.md` and the file for this code's language, in the same folder. Open no other language's file. A missing file is normal: you will create it in step 4 if you need it.
 
@@ -29,11 +32,11 @@ Read at most the first 200 lines of a log file (set the read limit). If there ar
 
 If the log can't be read, for example because permission was denied, explain normally and say so in one line.
 
-## 3. Get enough context
+### 3. Get enough context
 
 Read the enclosing function or type, and whatever callers and callees you need to say why the code exists. Stop when you can explain it. If the agentic-indexer mcp and its tools are available, use them before searching by text: `references` to find callers and `read` for single symbols. Otherwise search and read the files.
 
-## 4. Choose the concepts, and log them
+### 4. Choose the concepts, and log them
 
 Decide first whether the code is trivial: a few lines whose working is plain once you know what they are for, such as a getter, a simple condition or a small helper. A three-line scoring function is trivial. Trivial code has no concepts to teach, even when the user says "teach me", so log nothing and go to step 5. Don't borrow concepts from the code around it.
 
@@ -50,7 +53,7 @@ Change only the affected lines. Never rewrite, reorder or reformat a log file, b
 
 If the user asks to turn the log on or off, change that line in `profile.md`. Turning it off keeps the existing entries.
 
-## 5. Explain
+### 5. Explain
 
 For trivial code, write one short paragraph saying what it does and why it is there, then stop. No headings and no concepts.
 
@@ -69,7 +72,7 @@ Leave out any section that has nothing useful to say.
 
 When the user knows other languages, compare with them if it makes the idea clearer, and say where the comparison breaks down: "like a Python generator, but ...".
 
-### Use the log to set the depth
+### 6. Use the log to set the depth
 
 | Status of the concept | What to write                                     |
 | --------------------- | ------------------------------------------------- |
@@ -79,7 +82,7 @@ When the user knows other languages, compare with them if it makes the idea clea
 
 If the user asks about a concept directly, explain it in full whatever its status.
 
-### Accuracy
+## Accuracy
 
 - Name an algorithm or pattern only when the code really implements it. A loop with two indexes is not automatically "two pointers", and a class with one instance is not automatically a singleton. If it only resembles one, say how it differs, including when that changes the cost, such as rescanning a list where the textbook version keeps a queue. If you would need "-ish" or "sort of", leave the name out.
 - Separate what the code shows from what you infer about the author's intent.
