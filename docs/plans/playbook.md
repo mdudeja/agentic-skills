@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and committed. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs, features, lists of tasks, docs and refactors are written up below. New project is the last.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and committed. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. All routes are settled and written up below: bugs, features, lists of tasks, docs, refactors and new projects. Next: an optimization pass over the whole plan, then building it.
 
 ## Goal
 
@@ -48,7 +48,7 @@ It starts only by name, such as `/playbook bug L-007`. Work done without it foll
 
 | Route | Steps |
 |---|---|
-| **New project** | Grill on purpose, users and constraints → glossary and first decisions → choose the stack → a skeleton that runs, with one real test, lint, type check and CI → `AGENTS.md`, with the defaults and assumptions from the plan → indexer → first feature through the feature route |
+| **New project** | Settle what it is → choose the stack → **agree the plan** → a skeleton that runs → CI, if wanted → starting docs → record the first features → report. Steps [below](#the-new-project-route) |
 | **Feature** | Fetch the issue → explore the code → settle open questions → **agree the plan** → record it → worktree → `tdd`, one slice at a time → run it for real → done. Steps [below](#the-feature-route) |
 | **Bug** | Fetch or log the issue → worktree → find the code → a failing test → cause → fix → look for the same mistake elsewhere → done. Steps [below](#the-bug-route) |
 | **Docs** | Fetch the issue → give each fact its place → **agree what goes where** → worktree → write from the code → run every command → done. Steps [below](#the-docs-route) |
@@ -98,7 +98,7 @@ The question in step 6 is there because the trial's real bug could be fixed on e
 1. **Get the issue** with `issues`, when the request names one. A feature described in the request is recorded in step 5, once it is clear what it is.
 2. **Explore.** Call `search` for the area, then read the most similar existing feature from its entry point to its tests. (No indexer: grep for it.)
 3. **Settle open questions.** The only branch in the route:
-   - **Something undecided would change what gets built:** call `grilling`. A question that has to be seen or tried goes to `prototype`.
+   - **Something undecided would change what gets built:** call `grilling` and `domain-modeling`. A question that has to be seen or tried goes to `prototype`.
    - **Nothing like that:** go to step 4.
 4. **Agree the plan, and wait.** One message with:
    - what will change, and what won't
@@ -222,6 +222,27 @@ Only for tasks the user calls a refactor: changing how code is built without cha
 
 A bug found along the way keeps its behaviour and is logged, or listed in the report with `no issue`. If it blocks the refactor, the agent asks.
 
+#### The new project route
+
+Runs in the current folder, which the user creates for the project. If it already has files in it, the agent asks before going on. If it isn't a git repository yet, the agent runs `git init`. There is no worktree and no commit: the user goes through the result and makes the first commit.
+
+1. **Settle what it is.** Call `grilling` and `domain-modeling` on who it is for, what the first version does and doesn't do, and the constraints. The glossary and any decision records are written along the way. (This is what `grill-with-docs` does, but only a user can start that one.)
+2. **Choose the stack.** Recommend one with reasons, and check current versions online, not from memory.
+3. **Agree the plan, and wait.** One message with:
+   - the purpose, and the first version's features in order
+   - the stack
+   - defaults such as ports and database, and every assumption
+   - whether the issue log is kept in git or private, which `issues` needs to know before it logs anything (left out with `no issue`)
+   - whether to set up CI, with a recommendation: which service, what it runs, and whether and how it deploys
+4. **Settle the CI details,** if the user wants CI and the plan left something open, such as the registry or where it deploys to.
+5. **Build a skeleton that runs:** the thinnest working version, with one real test, lint, a type check, and one command that runs all the checks.
+6. **Set up CI,** if the user wants it. It runs that same command.
+7. **Write the starting docs** with `documentation.md`: `AGENTS.md` with the defaults, the assumptions and the doc comment rules, `CLAUDE.md` pointing to it, the README, and `.env.example` if there are settings.
+8. **Record the first version's features** with `issues`.
+9. **Report, and stop.** Say how to install, run and check it, and that the first commit has to come before any other route, because worktrees start from a commit.
+
+With `no issue`, step 8 is skipped and the features are listed in the report. With `jump in`, the agent assumes the purpose and stack, and sets up no CI.
+
 #### Isolating the work (`worktree.md`)
 
 A worktree by default, so several tasks can run in one repo. With `here`, only steps 4 and 5 apply, and before them, noting which files already have uncommitted changes, so the report can tell the user's edits from the task's. The starting commit is the current `HEAD`. If the task has to change one of those files, tell the user and wait.
@@ -336,6 +357,7 @@ Once every route is settled, look for steps that cost more than they catch.
 | Each fact is written once, in the narrowest place that fits | Copies drift apart, and a long `AGENTS.md` isn't followed |
 | Public symbols get doc comments a generator can publish | API documentation comes from the code, and stays out of the Markdown files |
 | Nothing is posted to a remote tracker without asking | The user may not want every feature they work on to be public |
+| A new project is left uncommitted, and stops after the skeleton | The user checks it, makes the first commit and picks what comes next |
 | The playbook starts only by name, for now | The user decides when a task needs it |
 | No worktree rule outside the playbook, so `worktree` is a file in it and not a separate skill | Follows from the decision above |
 | Worktrees by default, not plain branches | One checkout holds one branch at a time, so parallel tasks would change each other's files |
