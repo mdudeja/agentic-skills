@@ -9,6 +9,11 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) to get a clear mental model of the relevant modules, and check ADRs in the area you're touching.
 
+If the `agentic-indexer` tools are available, use them in place of grep and whole-file reads:
+
+- **Phase 1, to find where a loop can reach the bug:** `search` for the error message or the name of the failing feature. Start with `map` only if the repo is unfamiliar.
+- **Phases 3 and 4, to trace the cause:** `graph` for what calls the suspect code and what it calls.
+
 ## Redact
 
 This skill has you show commands, outputs and captured artifacts. **Redact every secret first**: write `<REDACTED>` in its place. Build loops against env vars, so the credential stays in the environment rather than in what you show. Captured artifacts carry auth headers: quote only the lines that carry the signal.
@@ -19,9 +24,11 @@ If the redacted output is not enough to diagnose the bug, say so and ask the use
 
 **This is the skill.** Everything else is mechanical. If you have a **tight** pass/fail signal for the bug (one that goes red on _this_ bug), you will find the cause; bisection, hypothesis-testing, and instrumentation all just consume it. If you don't have one, no amount of staring at code will save you.
 
-Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give up.**
+Spend disproportionate effort here. **Be aggressive. Be creative. Don't give up before the [limit](#when-you-genuinely-cannot-build-a-loop).**
 
 ### Ways to construct one, in roughly this order
+
+Stop at the first one that meets the [completion criterion](#completion-criterion-a-tight-loop-that-goes-red). Move down the list only when a method doesn't fit this bug, can't go red on it, or stays too slow or flaky after tightening.
 
 1. **Failing test** at whatever seam reaches the bug: unit, integration, e2e.
 2. **Curl / HTTP script** against a running dev server.
@@ -52,7 +59,9 @@ The goal is not a clean repro but a **higher reproduction rate**. Loop the trigg
 
 ### When you genuinely cannot build a loop
 
-Stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it, (b) a redacted captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
+The limit is **three different methods** from the list, each run against the bug without producing a usable loop. Variations of one method count as one, and methods that don't fit the bug don't count. Stop sooner if every method left needs something only the user can provide, such as access, credentials or data.
+
+Then stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it, (b) a redacted captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
 
 ### Completion criterion: a tight loop that goes red
 

@@ -16,6 +16,7 @@ By other authors, with small changes listed in each folder's `CREDITS.md`. Some 
 | [hallmark](skills/hallmark/SKILL.md) | Designs web pages that don't look generated. Needs Bun; its browser checks also need `puppeteer-core` and Brave, Chrome or Chromium. | |
 | [review-changes](skills/mattpocock/review-changes/SKILL.md) | Reviews changes against the repo's standards and against the issue or spec. | `issues` (optional) |
 | [codebase-design](skills/mattpocock/codebase-design/SKILL.md) | Vocabulary and principles for designing deep modules. | |
+| [diagnosing-bugs](skills/mattpocock/diagnosing-bugs/SKILL.md) | Finds the cause of hard bugs and slowdowns, starting from a command that fails because of the bug. | |
 | [domain-modeling](skills/mattpocock/domain-modeling/SKILL.md) | Builds a project's glossary and records decisions. | |
 | [grill-me](skills/mattpocock/grill-me/SKILL.md) | Interviews you to sharpen a plan. | `grilling` |
 | [grill-with-docs](skills/mattpocock/grill-with-docs/SKILL.md) | The same, writing the glossary and decisions as you go. | `grilling`, `domain-modeling` |

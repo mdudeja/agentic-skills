@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. Next: decide on the agentic.nvim changes below, then phase 2.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), but not yet tried on a real case. `diagnosing-bugs` is reviewed, credited and in the README; `prototype` isn't yet. Next: discuss feedback on this plan.
 
 ## Goal
 
@@ -154,14 +154,12 @@ Stop after each for review.
 | Worktrees by default, not plain branches | One checkout holds one branch at a time, so parallel tasks would change each other's files |
 | Worktree support in the indexer comes before the playbook | The playbook would otherwise start on a command-line workaround that is removed later |
 
-## Proposed: worktree support in agentic.nvim
+## Worktree support in agentic.nvim
 
-Not agreed yet. Found on 2026-12-26 by running the plugin's checkpoint code on scratch repos. The plugin works on one root folder, Neovim's working directory by default. With Neovim in the main checkout and an agent editing a worktree, `:AgenticChanges` and the review miss the edits, and a rollback restores 0 files. With Neovim opened in the worktree, all of them work.
+Built on 2026-12-26 in the plugin's main checkout; uncommitted, awaiting review.
 
-All worktrees share one checkpoint list (`refs/agentic/checkpoints`). Without an active session the picker shows every checkout's, and main accepts a rollback to a worktree's checkpoint, which overwrites main's files.
+- Every turn snapshots every checkout of the repo. Checkpoints name their checkout, are only restored there, and the limit of 200 applies per checkout.
+- The review, `:AgenticChanges` and a turn's rollback go to the checkout that changed, and ask when there are several. `:AgenticCheckpoints` always asks.
+- A worktree added during a turn is compared with the commit it was added at.
 
-1. **Label checkpoints with their checkout.** Show only the current checkout's, refuse a rollback to another's, and apply the limit of 200 per checkout. Worth doing regardless of the playbook.
-2. **Snapshot every worktree before each turn.** Compare a worktree created during the turn with the commit it started from.
-3. **Let `:AgenticChanges`, `:AgenticReview` and `:AgenticCheckpoints` pick a worktree:** the one the last turn changed, or ask if there were several. Rollback names the checkout it will change.
-
-Recommended before phase 3. Phase 2 doesn't depend on it.
+Known gap: the handoff notes for another agent (`:AgenticHandoff`) still list only the workspace's own changes.
