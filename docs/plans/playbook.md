@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs and features are written up below. Next is docs, which also has to settle the documentation side of the other routes.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs, features and lists of tasks are written up below. Next is docs, which also has to settle the documentation side of the other routes.
 
 ## Goal
 
@@ -33,6 +33,7 @@ One new skill, two imports, and a change to the indexer.
 skills/playbook/
   SKILL.md          choose a route, the stops, definition of done
   worktree.md       isolate the work, read before the first change
+  several.md        run a list of tasks, read when the request has more than one
   new-project.md
   feature.md
   bug.md
@@ -115,24 +116,48 @@ The question in step 6 is there because the trial's real bug could be fixed on e
 
 With `jump in`, steps 3 and 4 don't ask or wait: open questions, including any for `prototype`, become stated assumptions. The feature stays one issue, and nothing is posted remotely.
 
-**Pending: documentation.** What the bug and feature routes should do about docs is still open. It is settled together with the docs route.
+#### Several tasks at once (`several.md`)
+
+`/playbook bugs L-001 to L-004`, or a mix of bugs and features. Each task follows its own route. The main agent plans, asks, reviews and reports; sub-agents do the work in between.
+
+1. **Fetch every issue** with `issues`, and give each its route.
+2. **Explore each one.** Call `search` for its area, to see which tasks touch the same code. (No indexer: grep for it.) Draft the plan for each feature.
+3. **Set the order** before any work is handed out. A task that needs another's code comes after it and starts from its branch. All others start from main, so each can be merged or rejected separately.
+4. **Ask everything in one message, and wait:** the feature plans, the open questions, the order, and whether `.env` files may be copied into the worktrees. With no features and no questions, state the order and carry on. This is the last question before the report.
+5. **Hand out the work:** one sub-agent, worktree and branch per task, in the order from step 3 and at most three at a time. Each prompt names the route file, the agreed plan, the branch to start from and the worktree's absolute path, and says not to ask but to park. (No sub-agents: do the tasks one after another.)
+6. **Review each branch** with `review-changes`, then test-merge the finished branches to find conflicts between them.
+7. **Report once:** each task's branch, status, assumptions and open question, and the order to merge in.
+
+**Parking.** A task is parked when it needs a decision that testing can't settle: more than one reasonable fix, a change that would break something else, or missing access. Its sub-agent commits what it has, such as the failing test, and hands the question back. Independent tasks carry on. A task that builds on a parked one is parked too.
+
+Ranked causes don't park a task, because they can be tested. `diagnosing-bugs` is told not to ask, so it works through its list and reports the ranking.
+
+**With `jump in`**, step 4 is skipped, and a choice between reasonable options is made and reported as an assumption. A task is still parked when it is blocked.
+
+**With `here`**, the list is strictly linear: the main agent does one task at a time, in the current checkout, and starts no sub-agent to work on one. The result is one uncommitted diff, so the report lists the changed files per issue. A parked task's edits are saved as a patch outside the project and taken out before the next one starts, without touching the user's own edits. Its question and the patch's path go in the report.
+
+#### Documentation (pending)
+
+What the bug and feature routes should do about docs is still open. It is settled together with the docs route.
 
 #### Isolating the work (`worktree.md`)
 
-A worktree by default, so several tasks can run in one repo. With `here`, only two of these steps apply: step 4, and before it, noting which files already have uncommitted changes, so the report can tell the user's edits from the task's. If the task has to change one of those files, tell the user and wait.
+A worktree by default, so several tasks can run in one repo. With `here`, only steps 4 and 5 apply, and before them, noting which files already have uncommitted changes, so the report can tell the user's edits from the task's. If the task has to change one of those files, tell the user and wait.
 
 1. **Run `scripts/worktree.sh <type>/<issue id>-<slug>`.** The script handles the cases, so the agent has nothing to decide: it uses the current linked worktree if there is one, otherwise ignores `.worktrees/` through `.git/info/exclude` and creates `.worktrees/<task>` on a new branch from the up-to-date main branch. It prints the folder to work in, and any uncommitted files in the main checkout.
 2. **Tell the user about those uncommitted files** if the task touches them, and wait.
 3. **Install dependencies**, and ask before copying `.env` files. A new worktree has only tracked files.
 4. **Run the tests once** before changing anything, so earlier failures aren't blamed on the task.
-5. **Work and commit freely** on the task's branch.
-6. **Report the branch and path.** Merging, pushing and removing the worktree wait for the user to ask. One with uncommitted work is never removed.
+5. **Check for clashes** before each command that starts a server, runs a migration or runs tests that need either: is its port taken, or its database used by another checkout? Use a free port or a separate database if the project lets you set one. Otherwise wait for the other task to finish with it, and ask if that task isn't yours.
+6. **Work and commit freely** on the task's branch.
+7. **Report the branch and path.** Merging, pushing and removing the worktree wait for the user to ask. One with uncommitted work is never removed.
 
 Rules for sub-agents:
 
 - One that writes gets its own worktree, and its prompt names the absolute path.
 - One that only reads gets the read-only line the other skills already use, and the path if there is a worktree.
 - Two writers never share a worktree.
+- One that writes checks for port and database clashes itself (step 5). Its prompt says which other tasks are running.
 
 ### 2. `prototype` (import)
 
@@ -188,7 +213,7 @@ Tested on 2026-12-26 in a scratch clone of the indexer repo.
 | **The indexer's MCP tools can't see a worktree.** The server is tied to one folder and its tools have no option to change it, so an agent in a worktree gets answers about the main checkout, with no warning. | Fixed by worktree support in the indexer (part 4). |
 | **`review-changes` has the same problem**, because it calls those tools. | Add a line to it: in a worktree, name that worktree in each call. |
 | **A private issue log doesn't exist in worktrees**, since git ignores it. With a tracked log, two tasks could both create `L-008`. | `issues` always reads and writes the log in the main checkout. |
-| **Parallel tasks can share ports and databases.** Worktrees separate files only. | `worktree.md` says to check for fixed ports and shared databases before starting a server or running a migration, and to ask if there is a clash. |
+| **Parallel tasks can share ports and databases.** Worktrees separate files only. | Step 5 of `worktree.md`. Every agent and sub-agent does it, in a worktree or not. |
 | **`review-changes` and `issues` aren't installed** on this machine. | Install them with the playbook. If a skill is missing, the playbook says so and does that step in its plain form. |
 
 `.worktrees/` inside the repo was chosen over a folder beside it because agents are often limited to the project folder. The main checkout's index left it out, and `bun test` skipped a hidden folder like it. Other test runners may need it excluded.
@@ -206,7 +231,7 @@ Stop after each for review.
 
 1. **Worktree support in the indexer** (done, merged as `f5822af`). Done when one server answers correctly for the main checkout and two worktrees that each define the same symbol differently, and a removed worktree's index is cleaned up.
 2. **Imports:** `prototype` and `diagnosing-bugs`, with credits and README entries. Done when each has run once on a real case.
-3. **`playbook` with `worktree.md` and the bug and feature routes**, plus the changes to `issues` and `review-changes`. Done when a real bug and a real feature run at the same time in one repo, each reaches a finished branch with no more than the planned stops, and the main checkout stays clean.
+3. **`playbook` with `worktree.md`, `several.md` and the bug and feature routes**, plus the changes to `issues` and `review-changes`. Done when a real bug and a real feature run at the same time in one repo, each reaches a finished branch with no more than the planned stops, and the main checkout stays clean. Then a mixed list runs unattended, with one bug that has two reasonable fixes: that one is parked with its question, and the rest finish. This also tests whether sub-agents hand questions back reliably.
 4. **The docs, refactor and new project routes.** Same test for each.
 5. **After some weeks of use:** decide on running several slices in parallel, PR descriptions, and a retrospective that improves a project's `AGENTS.md`.
 
@@ -218,6 +243,7 @@ Stop after each for review.
 | With `here` it leaves the changes uncommitted | The branch is the user's, so the commit is too |
 | Every feature gets a plan, however small | The agent doesn't judge what counts as small. The user skips the wait with `jump in` |
 | The plan suggests splits, and the user decides how many issues to record | Splitting is not the agent's call |
+| In a list, questions come first and a stuck task is parked | The user can leave while the rest finishes |
 | Nothing is posted to a remote tracker without asking | The user may not want every feature they work on to be public |
 | The playbook starts only by name, for now | The user decides when a task needs it |
 | No worktree rule outside the playbook, so `worktree` is a file in it and not a separate skill | Follows from the decision above |
