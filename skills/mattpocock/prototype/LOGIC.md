@@ -17,7 +17,7 @@ If the question is "what should this look like," this is the wrong branch. Use [
 
 ### 1. State the question
 
-Before writing code, write down what state model and what question you're prototyping. One paragraph, at the top of the demo (in a visible intro, not just a comment). A logic prototype that answers the wrong question is pure waste, so make the question explicit so it can be checked later, whether the user is watching now or returning to it AFK.
+Put the state model and the question the user confirmed in one paragraph at the top of the demo (in a visible intro, not just a comment), so anyone who opens it later can check the answer against the question.
 
 ### 2. Isolate the logic in a portable module
 
@@ -55,7 +55,7 @@ Send them the file, or open it for them. They'll click through the walkthroughs 
 
 ### 5. Capture the answer and the prototype
 
-Once the prototype has answered its question, capture the answer, then capture the prototype the way the [SKILL](SKILL.md) describes. The logic-specific mapping: the validated reducer / machine / function set lifts into the real module (the decision, absorbed); the HTML shell rides along to the throwaway branch that keeps the prototype as a primary source, and being one self-contained file, it stays trivially re-runnable there.
+Once the prototype has answered its question, follow step 6 of the [SKILL](SKILL.md#6-capture-it). The logic-specific mapping: the validated reducer / machine / function set lifts into the real module (the decision, absorbed); the HTML shell stays on the prototype's branch as a primary source, and being one self-contained file, it stays trivially re-runnable there.
 
 ## Anti-patterns
 

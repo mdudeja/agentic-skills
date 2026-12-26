@@ -2,6 +2,8 @@
 
 Generate **several radically different UI variations** on a single route, switchable from a floating bottom bar. The user flips between variants in the browser, picks one (or steals bits from each), then throws the rest away.
 
+**The variants are rough sketches.** They compare layout, hierarchy and main action, not finish. Use the project's existing components as they are, with real or realistic data. Build only what the question asks about; styling, animation, extra screen sizes, and empty or error states wait for the real version. The variants are done when the user can tell them apart and choose.
+
 If the question is about logic/state rather than what something looks like, this is the wrong branch. Use [LOGIC.md](LOGIC.md).
 
 ## When this is the right shape
@@ -33,15 +35,15 @@ In both sub-shapes the floating bottom bar is identical.
 
 ## Process
 
-### 1. State the question and pick N
+### 1. Install and pick N
+
+Install the project's dependencies in the worktree, which has only tracked files. `.env` files are missing too: ask the user before copying them.
 
 Default to **3 variants**. More than 5 stops being radically different and starts being noise, so cap there.
 
-Write down the plan in one line, in the prototype's location or a top-of-file comment:
+Write down the plan the user confirmed in one line, in a top-of-file comment:
 
 > "Three variants of the settings page, switchable via `?variant=`, on the existing `/settings` route."
-
-This works whether the user is here to push back or not.
 
 ### 2. Generate radically different variants
 
@@ -79,7 +81,7 @@ For sub-shape B (new page): the throwaway route under `/prototype/<name>` mounts
 A small fixed-position bar at the bottom-centre of the screen with three pieces:
 
 - **Left arrow**: cycles to the previous variant (wraps around).
-- **Variant label**: shows the current variant key and, if the variant exports a name, that name too. e.g. `B (Sidebar layout)`.
+- **Variant label**: shows the current variant key and, if the variant exports a name, that name too, marked as a sketch. e.g. `B (Sidebar layout), rough sketch`.
 - **Right arrow**: cycles forward (wraps around).
 
 Behaviour:
@@ -97,12 +99,12 @@ Surface the URL (and the `?variant=` keys). The user will flip through whenever 
 
 ### 6. Capture the answer and clean up
 
-Once a variant has won, capture the answer (which variant and why), then capture the prototype the way the [SKILL](SKILL.md) describes. Fold the winner into the real code and move the rest onto the throwaway branch, not into main:
+Once a variant has won, follow step 6 of the [SKILL](SKILL.md#6-capture-it); the answer is which variant and why. All the variants and the switcher stay on `prototype/<name>`. Only the winner is built again, on the real change's branch:
 
-- **Sub-shape A**: fold the winner into the existing page; drop the losing variants and the switcher from main.
-- **Sub-shape B**: promote the winning variant to a real route; drop the throwaway route and the switcher from main.
+- **Sub-shape A**: build the winner into the existing page.
+- **Sub-shape B**: build the winner as a real route.
 
-The full set of variants is the primary source, so it lands on the throwaway branch, not the bin, since variant components and the switcher left in the main branch rot fast and confuse the next reader.
+The losing variants, the switcher and any throwaway route never reach the main branch, where they would rot fast and confuse the next reader. The winner is still a sketch, so suggest a visual design skill such as `hallmark` to the user for the real version.
 
 ## Anti-patterns
 

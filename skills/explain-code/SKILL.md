@@ -37,10 +37,10 @@ If the log can't be read, for example because permission was denied, explain nor
 
 Find who uses the code, because its callers say why it exists:
 
-- If the `agentic-indexer` tools are available, call `references` on the enclosing function or type. Then `read` the one or two callers that show its purpose best, and any callee the explanation depends on, by symbol rather than by whole file.
-- Otherwise, search for its name, and read the same callers and callees in their files.
+1. Call `references` on the enclosing function or type. (No indexer: grep for its name.)
+2. `read` the one or two callers that show its purpose best, and any callee the explanation depends on, by symbol rather than by whole file.
 
-When the `references` answer has a "Language server" section, trust the callers it confirms. Otherwise, mention a caller only after reading the calling line, since a match by name can be something else. If you notice a caller the indexer missed or got wrong, tell the user in one line.
+Mention only callers that the answer marks as verified, or whose line you have read: a match by name can be something else.
 
 Stop when you can explain what the code does and why it exists.
 
@@ -95,7 +95,7 @@ If the user asks about a concept directly, explain it in full whatever its statu
 - Name an algorithm or pattern only when the code really implements it. A loop with two indexes is not automatically "two pointers", and a class with one instance is not automatically a singleton. If it only resembles one, say how it differs, including when that changes the cost, such as rescanning a list where the textbook version keeps a queue. If you would need "-ish" or "sort of", leave the name out.
 - Separate what the code shows from what you infer about the author's intent.
 - Settle doubts by checking the code before you write. The answer contains conclusions, never your working or a correction of something you said earlier in it. Leave out any claim you haven't checked, including what nearby code or the compiler does.
-- If you notice a likely bug, mention it in one line. If not, say nothing about bugs. Don't turn the explanation into a review.
+- Give a likely bug one line, and only one: this is an explanation, not a review.
 
 ## Log format
 

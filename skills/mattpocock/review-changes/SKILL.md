@@ -21,21 +21,23 @@ The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
-If the `agentic-indexer` tools are available, build a **change map**:
+### 2. Build the change map
+
+(No indexer: go to step 3, and leave the change map and the callers out of the prompts in step 5.)
 
 1. Call `changes` with `since` set to the commit `git merge-base <fixed-point> HEAD` prints. It lists the changed declarations, how the changed files use each other, and the tests to run.
-2. Call `references`, with `precise` on and `text_mentions` off, on each declaration whose behaviour changed or that was removed, if other files can use it. Keep the callers outside the diff, including any that only the language server found, and the "Language server" section itself.
+2. Call `references`, with `precise` on and `text_mentions` off, on each declaration whose behaviour changed or that was removed, if other files can use it. Keep the callers outside the diff, including any that only the language server found, and the line that says whether the answer was verified.
 
-### 2. Identify the spec source
+### 3. Identify the spec source
 
 Look for the originating spec, in this order:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, `L-007`, GitLab `!67`, etc.). Call the Skill tool with "issues" to fetch them. If that skill isn't available or can't fetch one, ask the user to paste it.
+1. Issue references in the commit messages (`#123`, `Closes #45`, `L-007`, GitLab `!67`, etc.). Call the Skill tool with "issues" to fetch them. (No such skill, or it can't fetch one: ask the user to paste it.)
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
-### 3. Identify the standards sources
+### 4. Identify the standards sources
 
 Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
 
@@ -59,20 +61,20 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn both sub-agents in parallel
+### 5. Spawn both sub-agents in parallel
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return. Put this in both prompts:
 
 > Read-only: don't change anything in the repo; put throwaway scripts in the OS temp directory.
 
-When you have a change map, put the `changes` part in both prompts. Give the callers to the Spec sub-agent only, or to the Standards one if there is no spec, with:
+Put the `changes` part of the change map in both prompts. Put the callers in the Spec sub-agent's prompt (no spec: the Standards one), with:
 
-> These are the callers outside the diff, already looked up, so there is no need to search for them again. Read each one and check that it still works with the new behaviour. Name every caller that breaks in your report, with its file and line, even when several break for the same reason. Where the list has a "Language server" section, trust the callers it confirms to be real ones. Otherwise, or for a caller it doesn't confirm, check first that the line uses this symbol: entries under "Same name, not linked" may be a different one. If you come across a caller the list missed or got wrong, report that too.
+> These are the callers outside the diff, already looked up, so there is no need to search for them again. Read each one and check that it still works with the new behaviour. Name every caller that breaks in your report, with its file and line, even when several break for the same reason. Rely on the callers marked as verified; for the others, check first that the line means this symbol. Report any caller the list missed or got wrong.
 
 **Standards sub-agent prompt** should include:
 
 - Both diff commands and the commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
+- The list of standards-source files you found in step 4, **plus the smell baseline from step 4** pasted in full (the sub-agent has no other access to it).
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
 
 **Spec sub-agent prompt** should include:
@@ -83,7 +85,7 @@ When you have a change map, put the `changes` part in both prompts. Give the cal
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
-### 5. Aggregate
+### 6. Aggregate
 
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 

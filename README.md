@@ -22,6 +22,7 @@ By other authors, with small changes listed in each folder's `CREDITS.md`. Some 
 | [grill-with-docs](skills/mattpocock/grill-with-docs/SKILL.md) | The same, writing the glossary and decisions as you go. | `grilling`, `domain-modeling` |
 | [grilling](skills/mattpocock/grilling/SKILL.md) | The interview method the other two use. | |
 | [improve-codebase-architecture](skills/mattpocock/improve-codebase-architecture/SKILL.md) | Finds modules worth restructuring and reports them as a web page. | `codebase-design`, `grilling`, `domain-modeling` |
+| [prototype](skills/mattpocock/prototype/SKILL.md) | Builds a throwaway prototype to answer one question: a clickable page for logic, or rough variants for a UI. | |
 | [tdd](skills/mattpocock/tdd/SKILL.md) | Test-driven development, one test at a time. | `codebase-design`, `review-changes` |
 | [teach](skills/mattpocock/teach/SKILL.md) | Teaches a topic over several sessions, in its own folder. | |
 | [writing-for-agents](skills/mattpocock/writing-for-agents/SKILL.md) | How to write skills and `AGENTS.md` files. | |

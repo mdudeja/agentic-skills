@@ -9,11 +9,6 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) to get a clear mental model of the relevant modules, and check ADRs in the area you're touching.
 
-If the `agentic-indexer` tools are available, use them in place of grep and whole-file reads:
-
-- **Phase 1, to find where a loop can reach the bug:** `search` for the error message or the name of the failing feature. Start with `map` only if the repo is unfamiliar.
-- **Phases 3 and 4, to trace the cause:** `graph` for what calls the suspect code and what it calls.
-
 ## Redact
 
 This skill has you show commands, outputs and captured artifacts. **Redact every secret first**: write `<REDACTED>` in its place. Build loops against env vars, so the credential stays in the environment rather than in what you show. Captured artifacts carry auth headers: quote only the lines that carry the signal.
@@ -26,9 +21,13 @@ If the redacted output is not enough to diagnose the bug, say so and ask the use
 
 Spend disproportionate effort here. **Be aggressive. Be creative. Don't give up before the [limit](#when-you-genuinely-cannot-build-a-loop).**
 
+### Find where the bug shows
+
+Call `search` with the error message or the failing feature's name, to find the code a loop has to reach. (No indexer: grep for it.)
+
 ### Ways to construct one, in roughly this order
 
-Stop at the first one that meets the [completion criterion](#completion-criterion-a-tight-loop-that-goes-red). Move down the list only when a method doesn't fit this bug, can't go red on it, or stays too slow or flaky after tightening.
+Go down the list and **stop at the first one** that meets the [completion criterion](#completion-criterion-a-tight-loop-that-goes-red), tightening each before you give it up.
 
 1. **Failing test** at whatever seam reaches the bug: unit, integration, e2e.
 2. **Curl / HTTP script** against a running dev server.
@@ -59,9 +58,9 @@ The goal is not a clean repro but a **higher reproduction rate**. Loop the trigg
 
 ### When you genuinely cannot build a loop
 
-The limit is **three different methods** from the list, each run against the bug without producing a usable loop. Variations of one method count as one, and methods that don't fit the bug don't count. Stop sooner if every method left needs something only the user can provide, such as access, credentials or data.
+The limit is **three different methods** from the list, each run against the bug; variations of one method count as one. You are also at the limit when every method left needs something only the user has, such as access or data.
 
-Then stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it, (b) a redacted captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
+At the limit, stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it, (b) a redacted captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
 
 ### Completion criterion: a tight loop that goes red
 
@@ -96,6 +95,8 @@ Do not proceed until you have reproduced **and** minimised.
 
 ## Phase 3: Hypothesise
 
+Call `graph` on the function where the failure shows, to list its callers and callees: the places a cause can come from. (No indexer: read the function and grep for its callers.)
+
 Generate **3–5 ranked hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea.
 
 Each hypothesis must be **falsifiable**: state the prediction it makes.
@@ -104,7 +105,7 @@ Each hypothesis must be **falsifiable**: state the prediction it makes.
 
 If you cannot state the prediction, the hypothesis is a vibe: discard or sharpen it.
 
-**Show the ranked list to the user before testing.** They often have domain knowledge that re-ranks instantly ("we just deployed a change to #3"), or know hypotheses they've already ruled out. Cheap checkpoint, big time saver. Don't block on it; proceed with your ranking if the user is AFK.
+**Show the ranked list to the user before testing.** They often have domain knowledge that re-ranks instantly ("we just deployed a change to #3"), or know hypotheses they've already ruled out. Cheap checkpoint, big time saver. Start testing straight after showing it; a reply re-ranks what is left.
 
 ## Phase 4: Instrument
 

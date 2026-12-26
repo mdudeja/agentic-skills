@@ -20,25 +20,18 @@ This command is _informed_ by the project's domain model and built on a shared d
 
 **Scope before you scan: YAGNI.** Deepening a module pays off by making future changes to it easier, so put extra weight on the parts of the codebase that have recently changed. Decide *where* to look before you look:
 
-- If the user named a direction (a module, a subsystem, a pain point), take it, and skip the inference below.
-- Otherwise, if the `agentic-indexer` tools are available, call `analyze` twice, with mode `hotspots` and mode `coupling`, and scope to the files that rank high in both.
-- Otherwise, walk back a good stretch of the commit history (`git log --oneline`) to find the codebase's hot spots, the files and areas that keep coming up, and let those paths pull your attention first. If the changes are scattered with no clear hot spot, widen the net.
+- **The user named a direction** (a module, a subsystem, a pain point): that is the scope.
+- **No direction:** call `analyze` twice, with mode `hotspots` and mode `coupling`, and scope to the files that rank high in both. (No indexer: walk back a good stretch of `git log --oneline` for the files and areas that keep coming up.) Widen the net until a hot spot stands out.
 
 Read the project's domain glossary (`GLOSSARY.md`) and any ADRs in the area you're touching first.
 
 Then spawn a sub-agent with a fresh context window to walk the codebase. Put this in its prompt:
 
 > Read-only: don't change anything in the repo; put throwaway scripts in the OS temp directory.
-
-When the `agentic-indexer` tools are available, add:
-
-> Navigate with the agentic-indexer tools: `outline` for a module's interface, `references` with `precise` on for its callers, `graph` for what crosses a seam. Read a file once they have told you which part matters.
 >
-> When a `references` answer has a "Language server" section, trust it: take the callers it confirms or adds, or that there are none, without reading the calling lines or searching again. Check only the usages it lists as linked by the index but not reported by the server.
+> Call the agentic-indexer tools to navigate: `outline` for a module's interface, `references` with `precise` on for its callers, `graph` for what crosses a seam. Read a file once they have told you which part matters. (No such tools: grep and read.)
 >
-> Without that section, read the calling line before a finding rests on a caller, and check the listed text mentions before one rests on there being none. Entries under "Same name, not linked" may be a different symbol.
->
-> If you come across a caller the indexer missed or got wrong, say so in your report, with its file and line.
+> Follow the line in each `references` answer that says whether it was verified: rely on what is, and check the rest. Report any caller it missed or got wrong, with its file and line.
 
 Don't follow rigid heuristics; explore organically and note where you experience friction:
 
@@ -48,7 +41,7 @@ Don't follow rigid heuristics; explore organically and note where you experience
 - Where do tightly-coupled modules leak across their seams?
 - Which parts of the codebase are untested, or hard to test through their current interface?
 
-Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want. Settle it with the confirmed callers, from `references` when the indexer is available.
+Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want. Settle it with the callers from `references`. (No indexer: grep for them.)
 
 ### 2. Present candidates as an HTML report
 

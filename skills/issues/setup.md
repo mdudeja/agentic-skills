@@ -14,7 +14,8 @@ Recommend one if you can tell whether the repository is public. Wait for the ans
 
 ## 2. Write `docs/agents/issue-tracker.md`
 
-If the file exists, keep it and add only the "Local log" section. Otherwise write it from this template, filling in the remote tracker from `git remote -v`. Ask only if the remote doesn't settle it, for example when the project uses Jira.
+- **The file exists:** add the "Local log" section and keep the rest.
+- **It doesn't:** write it from this template, with the remote tracker from `git remote -v`. Ask the user which tracker they use when the remote doesn't show it, as with Jira.
 
 ```markdown
 # Issue tracker
@@ -40,9 +41,9 @@ Issues that were never filed remotely: `docs/issues/L-<number>-<slug>.md`, kept 
 
 Use `.gitignore` files that also ignore themselves, so nothing committed reveals the log:
 
-- `docs/issues/.gitignore` containing `*`
-- `docs/agents/.gitignore` containing `.gitignore` and `issue-tracker.md`, one per line
-
-If `docs/agents/issue-tracker.md` or `docs/agents/.gitignore` is already tracked, leave `docs/agents/` as it is and tell the user that the line about the log will be visible once committed.
+1. Create `docs/issues/.gitignore` containing `*`.
+2. Run `git ls-files docs/agents/issue-tracker.md docs/agents/.gitignore`:
+   - **It prints nothing:** create `docs/agents/.gitignore` containing `.gitignore` and `issue-tracker.md`, one per line.
+   - **It prints a file:** leave `docs/agents/` as it is, and tell the user that the line about the log will be visible once committed.
 
 Done when `git status --short --untracked-files=all docs` shows no log files. Then return to the logging steps.

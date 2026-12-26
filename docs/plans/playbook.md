@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), but not yet tried on a real case. `diagnosing-bugs` is reviewed, credited and in the README; `prototype` isn't yet. Next: discuss feedback on this plan.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), but not yet tried on a real case. Both are reviewed, credited and in the README. Next: discuss feedback on this plan.
 
 ## Goal
 
@@ -42,13 +42,17 @@ skills/playbook/
 
 It starts only by name, such as `/playbook bug L-007`. Work done without it follows no special rules.
 
+**How it is written.** Agents skip tools that aren't named in a step, and follow nested conditions unreliably. So every choice is made once, at the top of `SKILL.md`: the route, the size, and "here" or a worktree. After that, a route file is a numbered list with one action per step, each naming the skill or tool to call and ending in something that can be checked.
+
 | Route | Steps |
 |---|---|
 | **New project** | Grill on purpose, users and constraints → glossary and first decisions → choose the stack → a skeleton that runs, with one real test, lint, type check and CI → `AGENTS.md` → indexer → first feature through the feature route |
-| **Feature** | Fetch or log the issue → explore the code → settle open questions → prototype if needed → **agree the plan** → worktree → `tdd`, one slice at a time → done |
+| **Feature** | Fetch or log the issue → explore the code → settle open questions → **agree the plan** → worktree → `tdd`, one slice at a time → done |
 | **Bug** | Fetch or log the issue → worktree → a command that fails because of this bug → cause → failing regression test → fix → look for the same mistake elsewhere → done |
 | **Docs** | Name the reader and what they need to do → worktree → write from the code, not from memory → run every command and example → done. Uses `writing-for-agents` when the reader is an agent |
 | **Refactor** | Find what depends on the code → tests that pin today's behaviour → **agree the plan** → worktree → small steps, tests passing after each → done |
+
+**Prototype.** While settling open questions, one that has to be seen or tried goes to `prototype`. Questions that can be answered in words don't.
 
 **Size.** A small, clear change skips the grilling, the prototype and the plan. It still gets its own branch, a test and the definition of done. A feature too big for one session is split into slices that each work on their own, logged as issues and run one at a time.
 
@@ -63,11 +67,12 @@ Between the two it asks only when blocked, or when the work turns out to differ 
 
 A worktree by default, so several tasks can run in one repo. With "here" (`/playbook bug L-007 here`), a branch in the main checkout instead: no setup, but only one task at a time, and only if the checkout is clean.
 
-1. **Already in a linked worktree?** Use it. Some agents create their own.
-2. **Otherwise create one** at `.worktrees/<task>` on a new branch, `<type>/<issue id>-<slug>`, from the up-to-date main branch. Ignore `.worktrees/` through `.git/info/exclude`, so the project's own files don't change.
-3. **Make it usable.** A new worktree has only tracked files: install dependencies, and ask before copying `.env` files. Run the tests once before changing anything, so earlier failures aren't blamed on the task.
-4. **Commit freely** on the task's branch.
-5. **Finish.** Report the branch and path. Merge, push or remove the worktree only when the user asks, and never remove one with uncommitted work.
+1. **Run `scripts/worktree.sh <type>/<issue id>-<slug>`.** The script handles the cases, so the agent has nothing to decide: it uses the current linked worktree if there is one, otherwise ignores `.worktrees/` through `.git/info/exclude` and creates `.worktrees/<task>` on a new branch from the up-to-date main branch. It prints the folder to work in, and any uncommitted files in the main checkout.
+2. **Tell the user about those uncommitted files** if the task touches them, and wait.
+3. **Install dependencies**, and ask before copying `.env` files. A new worktree has only tracked files.
+4. **Run the tests once** before changing anything, so earlier failures aren't blamed on the task.
+5. **Work and commit freely** on the task's branch.
+6. **Report the branch and path.** Merging, pushing and removing the worktree wait for the user to ask. One with uncommitted work is never removed.
 
 Rules for sub-agents:
 
@@ -75,11 +80,9 @@ Rules for sub-agents:
 - One that only reads gets the read-only line the other skills already use, and the path if there is a worktree.
 - Two writers never share a worktree.
 
-Uncommitted changes in the main checkout don't appear in a new worktree. If the task depends on them, the agent stops and asks.
-
 ### 2. `prototype` (import)
 
-Throwaway code that answers one question: a clickable page for logic, or several variants for UI. It gets its own worktree and a `prototype/<name>` branch that is never merged. Only the answer goes into the plan, and the real version is built from scratch through `tdd`.
+Throwaway code that answers one question: a clickable page for logic, or several variants for UI. It gets its own worktree, `.worktrees/prototype-<name>`, and a `prototype/<name>` branch that is never merged and stays when the worktree is removed. Only the answer goes into the plan, and the real version is built from scratch through `tdd`.
 
 ### 3. `diagnosing-bugs` (import)
 
