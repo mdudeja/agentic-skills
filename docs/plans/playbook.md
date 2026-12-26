@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and committed. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs, features, lists of tasks and docs are written up below. Next are refactor and new project.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and committed. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs, features, lists of tasks, docs and refactors are written up below. New project is the last.
 
 ## Goal
 
@@ -52,7 +52,7 @@ It starts only by name, such as `/playbook bug L-007`. Work done without it foll
 | **Feature** | Fetch the issue → explore the code → settle open questions → **agree the plan** → record it → worktree → `tdd`, one slice at a time → run it for real → done. Steps [below](#the-feature-route) |
 | **Bug** | Fetch or log the issue → worktree → find the code → a failing test → cause → fix → look for the same mistake elsewhere → done. Steps [below](#the-bug-route) |
 | **Docs** | Fetch the issue → give each fact its place → **agree what goes where** → worktree → write from the code → run every command → done. Steps [below](#the-docs-route) |
-| **Refactor** | Find what depends on the code → tests that pin today's behaviour → **agree the plan** → worktree → small steps, tests passing after each → done |
+| **Refactor** | Fetch the issue → find what depends on the code → **agree the plan** → worktree → tests that pin today's behaviour → small steps, tests passing after each → clear leftovers → done. Steps [below](#the-refactor-route) |
 
 **Prototype.** While settling open questions, one that has to be seen or tried goes to `prototype`. Questions that can be answered in words don't.
 
@@ -87,7 +87,7 @@ After the plan it asks only when blocked, or when the work turns out to differ f
    - **The test fails, and you can point to the line that causes it:** go to step 6.
    - **Anything else, including a bug no test reproduces:** call `diagnosing-bugs`. It has other ways to reproduce a bug, shows its ranked causes and waits, then fixes it. Go to step 7 afterwards.
 6. **Fix it**, then rerun the failing test. When there is more than one reasonable fix and the user would notice the difference, ask which one first.
-7. **Look for the same mistake elsewhere.** State the cause in one sentence, then call `references` on the code that was fixed and check each place against it. (No indexer: grep for it.) The same cause is fixed in the same task, with its own failing test. A different cause is logged as a new issue, or only listed in the report with `no issue`.
+7. **Look for the same mistake elsewhere.** State the cause in one sentence, then call `references` on the code that was fixed. Check each place for the same cause, and that it still works with the fix. (No indexer: grep for it.) The same cause is fixed in the same task, with its own failing test. A different cause is logged as a new issue, or only listed in the report with `no issue`.
 8. **Update the docs** with `documentation.md`.
 9. **Finish** with the definition of done.
 
@@ -114,9 +114,12 @@ The question in step 6 is there because the trial's real bug could be fixed on e
    With several issues, only the first is built now. The user starts the others.
 6. **Isolate the work** with `worktree.md`. Glossary and decision changes from step 3 are the branch's first commit, so the main checkout stays clean.
 7. **Build.** Call `tdd`, one slice at a time, with a commit after each. The plan already agreed where the tests go.
-8. **Run it for real.** Go through each acceptance criterion in the running app or command.
-9. **Update the docs** with `documentation.md`.
-10. **Finish** with the definition of done.
+8. **Check what else is affected.** Call `changes` with `since` set to the task's starting commit. (No indexer: `git diff <starting commit>`.) It marks each declaration as added `+`, changed `~` or removed `-`:
+   - **Each `~`:** call `references` on it, and check that every use still works. (No indexer: grep for it.)
+   - **Each `-`:** call `search` for its name, and check that nothing still uses it. (No indexer: grep for it.)
+9. **Run it for real.** Go through each acceptance criterion in the running app or command.
+10. **Update the docs** with `documentation.md`.
+11. **Finish** with the definition of done.
 
 With `jump in`, steps 3 and 4 don't ask or wait: open questions, including any for `prototype`, become stated assumptions. The feature stays one issue, and nothing is posted remotely.
 
@@ -175,7 +178,7 @@ New projects get these rules as a short part of `AGENTS.md`, so they also hold f
 
 **The docs step in every route:**
 
-1. Call `changes` for the declarations the task changed, and check that each public one has a correct doc comment. (No indexer: read the diff.)
+1. Call `changes` with `since` set to the task's starting commit, and check that each public declaration marked `+` or `~` has a correct doc comment. (No indexer: `git diff <starting commit>`.)
 2. List every name, command, setting and visible behaviour that changed, and grep the Markdown docs and `.env.example` for each. Done when every match is true.
 3. Name what the task taught that isn't in the code, and give it its place from the table. "Nothing" is a normal answer.
 
@@ -195,11 +198,35 @@ For work that is only documentation: setting up `AGENTS.md` or the README, a fil
 
 When the code looks wrong rather than the docs, the code isn't touched: it is logged as a bug, or listed in the report with `no issue`.
 
+#### The refactor route
+
+Only for tasks the user calls a refactor: changing how code is built without changing what it does. Restructuring that a bug fix or feature needs along the way is part of that task and stays in its route. A user without a target can start `improve-codebase-architecture`, and bring its result here.
+
+1. **Get the issue** with `issues`, when the request names one. A refactor isn't logged as an issue of its own.
+2. **Find what depends on it.** Call `graph` with mode `impact` for the affected files and tests, then `references` on each public symbol that will change. (No indexer: grep for them.)
+3. **Agree the plan, and wait.** One message with:
+   - what will be easier afterwards
+   - what moves, and which public interfaces change
+   - the behaviour that must stay the same, and which parts of it have no test yet
+   - any change needed before the code can be tested at all
+   - the steps in order, with suggested splits
+   - when the issue is a remote one, the question whether to post the plan there as a comment
+
+   The plan is added to the issue if there is one, and otherwise goes in the final report.
+4. **Isolate the work** with `worktree.md`.
+5. **Pin today's behaviour.** Write the missing tests against the old code, at a level the refactor won't change. Break the code briefly to see each one fail, then restore it. These tests are committed first. Code too tangled to test gets the smallest change that makes it testable, named in the plan and in a commit of its own before the tests.
+6. **Change it in small steps.** Run the tests and commit after each. The pinned tests aren't edited: needing to edit one means behaviour changed.
+7. **Clear leftovers.** Call `references` on every old name, then remove unused code and temporary wrappers. (No indexer: grep for them.)
+8. **Update the docs** with `documentation.md`.
+9. **Finish** with the definition of done.
+
+A bug found along the way keeps its behaviour and is logged, or listed in the report with `no issue`. If it blocks the refactor, the agent asks.
+
 #### Isolating the work (`worktree.md`)
 
-A worktree by default, so several tasks can run in one repo. With `here`, only steps 4 and 5 apply, and before them, noting which files already have uncommitted changes, so the report can tell the user's edits from the task's. If the task has to change one of those files, tell the user and wait.
+A worktree by default, so several tasks can run in one repo. With `here`, only steps 4 and 5 apply, and before them, noting which files already have uncommitted changes, so the report can tell the user's edits from the task's. The starting commit is the current `HEAD`. If the task has to change one of those files, tell the user and wait.
 
-1. **Run `scripts/worktree.sh <type>/<issue id>-<slug>`.** The script handles the cases, so the agent has nothing to decide: it uses the current linked worktree if there is one, otherwise ignores `.worktrees/` through `.git/info/exclude` and creates `.worktrees/<task>` on a new branch from the up-to-date main branch. It prints the folder to work in, and any uncommitted files in the main checkout.
+1. **Run `scripts/worktree.sh <type>/<issue id>-<slug>`.** The script handles the cases, so the agent has nothing to decide: it uses the current linked worktree if there is one, otherwise ignores `.worktrees/` through `.git/info/exclude` and creates `.worktrees/<task>` on a new branch from the up-to-date main branch. It prints the folder to work in, the **starting commit**, and any uncommitted files in the main checkout. Later steps compare with that commit: the default, `HEAD`, misses everything the task has already committed, and main may have moved on.
 2. **Tell the user about those uncommitted files** if the task touches them, and wait.
 3. **Install dependencies**, and ask before copying `.env` files. A new worktree has only tracked files.
 4. **Run the tests once** before changing anything, so earlier failures aren't blamed on the task.
@@ -247,10 +274,10 @@ Three loops, each with an exit and a limit:
 **Definition of done**
 
 - [ ] Each acceptance criterion is met, with the test or command output that shows it
-- [ ] Each changed behaviour has a test that was seen failing first
+- [ ] Each changed behaviour has a test that was seen failing first. For a refactor: the pinned tests pass unedited
 - [ ] The full test suite, lint, type check and build pass, or the failures were there before the task
 - [ ] It was run for real when there is something to run, not only tested
-- [ ] `review-changes` has run and its findings are fixed or listed
+- [ ] `review-changes` has run against the starting commit, and its findings are fixed or listed
 - [ ] Every public symbol added or changed has a correct doc comment, and the Markdown docs match the new behaviour
 - [ ] No debug output, prototype code or unrelated edits in the diff
 - [ ] The issue, if there is one, is noted with the branch, and closed only after the merge
@@ -290,6 +317,12 @@ Stop after each for review.
 4. **The docs, refactor and new project routes.** Same test for each. Then the `commit-message` skill and its shortcut in agentic.nvim.
 5. **After some weeks of use:** decide on running several slices in parallel, PR descriptions, and a retrospective that improves a project's `AGENTS.md`.
 
+## For the optimization pass
+
+Once every route is settled, look for steps that cost more than they catch.
+
+- **Feature route, step 8** (check what else is affected). The full test suite and type check should already catch most of it. It earns its place only where those are weak, such as untested callers or languages without types.
+
 ## Decisions made
 
 | Decision | Reason |
@@ -299,6 +332,7 @@ Stop after each for review.
 | Every feature gets a plan, however small | The agent doesn't judge what counts as small. The user skips the wait with `jump in` |
 | The plan suggests splits, and the user decides how many issues to record | Splitting is not the agent's call |
 | In a list, questions come first and a stuck task is parked | The user can leave while the rest finishes |
+| The refactor route is only for tasks the user calls a refactor | Restructuring inside a bug fix or feature belongs to that task, whose route already checks the other places it affects |
 | Each fact is written once, in the narrowest place that fits | Copies drift apart, and a long `AGENTS.md` isn't followed |
 | Public symbols get doc comments a generator can publish | API documentation comes from the code, and stays out of the Markdown files |
 | Nothing is posted to a remote tracker without asking | The user may not want every feature they work on to be public |
