@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. Next: go through the routes one by one, starting with bugs.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs and features are written up below. Next is docs, which also has to settle the documentation side of the other routes.
 
 ## Goal
 
@@ -42,32 +42,84 @@ skills/playbook/
 
 It starts only by name, such as `/playbook bug L-007`. Work done without it follows no special rules.
 
-**How it is written.** Agents skip tools that aren't named in a step, and follow nested conditions unreliably. So every choice is made once, at the top of `SKILL.md`: the route, the size, and "here" or a worktree. After that, a route file is a numbered list with one action per step, each naming the skill or tool to call and ending in something that can be checked.
+**How it is written.** Agents skip tools that aren't named in a step, and follow nested conditions unreliably. So every choice is made once, at the top of `SKILL.md`: the route, and which [shortcuts](#shortcuts) the user gave. After that, a route file is a numbered list with one action per step, each naming the skill or tool to call and ending in something that can be checked.
 
 | Route | Steps |
 |---|---|
 | **New project** | Grill on purpose, users and constraints → glossary and first decisions → choose the stack → a skeleton that runs, with one real test, lint, type check and CI → `AGENTS.md` → indexer → first feature through the feature route |
-| **Feature** | Fetch or log the issue → explore the code → settle open questions → **agree the plan** → worktree → `tdd`, one slice at a time → done |
-| **Bug** | Fetch or log the issue → worktree → a command that fails because of this bug → cause → failing regression test → fix → look for the same mistake elsewhere → done |
+| **Feature** | Fetch the issue → explore the code → settle open questions → **agree the plan** → record it → worktree → `tdd`, one slice at a time → run it for real → done. Steps [below](#the-feature-route) |
+| **Bug** | Fetch or log the issue → worktree → find the code → a failing test → cause → fix → look for the same mistake elsewhere → done. Steps [below](#the-bug-route) |
 | **Docs** | Name the reader and what they need to do → worktree → write from the code, not from memory → run every command and example → done. Uses `writing-for-agents` when the reader is an agent |
 | **Refactor** | Find what depends on the code → tests that pin today's behaviour → **agree the plan** → worktree → small steps, tests passing after each → done |
 
 **Prototype.** While settling open questions, one that has to be seen or tried goes to `prototype`. Questions that can be answered in words don't.
 
-**Size.** A small, clear change skips the grilling, the prototype and the plan. It still gets its own branch, a test and the definition of done. A feature too big for one session is split into slices that each work on their own, logged as issues and run one at a time.
+#### Shortcuts
 
-**The agent stops for you twice at most:**
+Phrases in the request, on any route. They combine, and the agent never picks them itself:
 
-1. **The plan**, for features, refactors and new projects: what will change, what won't, the acceptance criteria and where the tests go. This also gives `tdd` the test boundaries it must agree with you before writing a test.
+| Say | What changes |
+|---|---|
+| `here` | Work in the current checkout, on the current branch. No worktree, no new branch and no commits: the changes are left for the user to review and commit |
+| `no issue` | Nothing is logged. The final report carries what the issue would have: the cause of a bug, or a feature's plan |
+| `jump in` | No questions and no waiting before the result. The plan or ranked causes, and every assumption made, go in the final report. Skills that wait for an answer are told not to ask. It still stops when blocked, before copying `.env` files, and before changing a file that has the user's uncommitted edits |
+
+`/playbook bug here, no issue, jump in: the total ignores the discount` is the quickest form. The failing test, the check for the same mistake elsewhere and the definition of done stay. A fix that needs none of those doesn't need the playbook.
+
+**The agent has two fixed stops:**
+
+1. **The plan**, for features, refactors and new projects.
 2. **The result**: the finished branch, ready to merge.
 
-A bug has no plan to agree. Its first stop is the ranked causes, and only when it needs `diagnosing-bugs`.
+Settling a feature's open questions can add more, since `grilling` asks in rounds and `prototype` confirms its question. A bug has no plan to agree. Its first stop is a question about the cause or the fix, and only when there is one to ask.
 
-Between the two it asks only when blocked, or when the work turns out to differ from the plan.
+After the plan it asks only when blocked, or when the work turns out to differ from the plan.
+
+#### The bug route
+
+1. **Get the issue.** Call `issues` to fetch it, or to log a new one.
+2. **Isolate the work** with `worktree.md`.
+3. **Find the code.** Call `search` with the error message or the feature's name. (No indexer: grep for it.)
+4. **Make it fail.** Write a test that fails with the reported symptom.
+5. **Find the cause.** The only branch in the route:
+   - **The test fails, and you can point to the line that causes it:** go to step 6.
+   - **Anything else, including a bug no test reproduces:** call `diagnosing-bugs`. It has other ways to reproduce a bug, shows its ranked causes and waits, then fixes it. Go to step 7 afterwards.
+6. **Fix it**, then rerun the failing test. When there is more than one reasonable fix and the user would notice the difference, ask which one first.
+7. **Look for the same mistake elsewhere.** State the cause in one sentence, then call `references` on the code that was fixed and check each place against it. (No indexer: grep for it.) The same cause is fixed in the same task, with its own failing test. A different cause is logged as a new issue, or only listed in the report with `no issue`.
+8. **Finish** with the definition of done.
+
+The question in step 6 is there because the trial's real bug could be fixed on either side. Both sessions that stopped to show their ranked causes also asked which side was right, and the sessions that didn't stop chose for themselves. So `diagnosing-bugs` stays as it is for now.
+
+#### The feature route
+
+1. **Get the issue** with `issues`, when the request names one. A feature described in the request is recorded in step 5, once it is clear what it is.
+2. **Explore.** Call `search` for the area, then read the most similar existing feature from its entry point to its tests. (No indexer: grep for it.)
+3. **Settle open questions.** The only branch in the route:
+   - **Something undecided would change what gets built:** call `grilling`. A question that has to be seen or tried goes to `prototype`.
+   - **Nothing like that:** go to step 4.
+4. **Agree the plan, and wait.** One message with:
+   - what will change, and what won't
+   - the acceptance criteria
+   - the slices in order, and where the tests go
+   - suggested splits, when parts could be merged separately and still be useful, and the question whether to record one issue or several
+   - with a remote tracker, the question whether to post it there
+5. **Record the plan** with `issues`, as the user answered:
+   - **Post it remotely:** a new issue of type feature, or a comment when the feature came from a remote issue.
+   - **Otherwise:** the local log, if the project has one. Without one, the plan goes in the final report.
+
+   With several issues, only the first is built now. The user starts the others.
+6. **Isolate the work** with `worktree.md`. Glossary and decision changes from step 3 are the branch's first commit, so the main checkout stays clean.
+7. **Build.** Call `tdd`, one slice at a time, with a commit after each. The plan already agreed where the tests go.
+8. **Run it for real.** Go through each acceptance criterion in the running app or command.
+9. **Finish** with the definition of done.
+
+With `jump in`, steps 3 and 4 don't ask or wait: open questions, including any for `prototype`, become stated assumptions. The feature stays one issue, and nothing is posted remotely.
+
+**Pending: documentation.** What the bug and feature routes should do about docs is still open. It is settled together with the docs route.
 
 #### Isolating the work (`worktree.md`)
 
-A worktree by default, so several tasks can run in one repo. With "here" (`/playbook bug L-007 here`), a branch in the main checkout instead: no setup, but only one task at a time, and only if the checkout is clean.
+A worktree by default, so several tasks can run in one repo. With `here`, only two of these steps apply: step 4, and before it, noting which files already have uncommitted changes, so the report can tell the user's edits from the task's. If the task has to change one of those files, tell the user and wait.
 
 1. **Run `scripts/worktree.sh <type>/<issue id>-<slug>`.** The script handles the cases, so the agent has nothing to decide: it uses the current linked worktree if there is one, otherwise ignores `.worktrees/` through `.git/info/exclude` and creates `.worktrees/<task>` on a new branch from the up-to-date main branch. It prints the folder to work in, and any uncommitted files in the main checkout.
 2. **Tell the user about those uncommitted files** if the task touches them, and wait.
@@ -121,7 +173,7 @@ Three loops, each with an exit and a limit:
 - [ ] `review-changes` has run and its findings are fixed or listed
 - [ ] Docs, glossary and decisions match the new behaviour
 - [ ] No debug output, prototype code or unrelated edits in the diff
-- [ ] The issue is noted with the branch, and closed only after the merge
+- [ ] The issue, if there is one, is noted with the branch, and closed only after the merge
 
 The final report covers each line. A check that couldn't run is reported as not run.
 
@@ -141,6 +193,13 @@ Tested on 2026-12-26 in a scratch clone of the indexer repo.
 
 `.worktrees/` inside the repo was chosen over a folder beside it because agents are often limited to the project folder. The main checkout's index left it out, and `bun test` skipped a hidden folder like it. Other test runners may need it excluded.
 
+## Changes to `issues`
+
+- A `feature` type, for something new. `change` is for altering what exists.
+- A Plan section in the local log's format, for an agreed plan.
+- Creating a remote issue, or commenting on one, with a plan the user agreed to post. Today it only moves a logged issue there. It uses the tracker's own label or type for features if there is one.
+- The log is always the one in the main checkout, as described above.
+
 ## Phases
 
 Stop after each for review.
@@ -156,6 +215,10 @@ Stop after each for review.
 | Decision | Reason |
 |---|---|
 | The agent commits on its own task branch; merging and pushing stay with the user | Work is saved and reviewable without touching main |
+| With `here` it leaves the changes uncommitted | The branch is the user's, so the commit is too |
+| Every feature gets a plan, however small | The agent doesn't judge what counts as small. The user skips the wait with `jump in` |
+| The plan suggests splits, and the user decides how many issues to record | Splitting is not the agent's call |
+| Nothing is posted to a remote tracker without asking | The user may not want every feature they work on to be public |
 | The playbook starts only by name, for now | The user decides when a task needs it |
 | No worktree rule outside the playbook, so `worktree` is a file in it and not a separate skill | Follows from the decision above |
 | Worktrees by default, not plain branches | One checkout holds one branch at a time, so parallel tasks would change each other's files |
