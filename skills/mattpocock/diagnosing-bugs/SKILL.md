@@ -97,7 +97,7 @@ Do not proceed until you have reproduced **and** minimised.
 
 Call `graph` on the function where the failure shows, to list its callers and callees: the places a cause can come from. (No indexer: read the function and grep for its callers.)
 
-Generate **3–5 ranked hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea.
+Generate **3–5 ranked hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea. A cause you already suspect goes on the list with its rivals.
 
 Each hypothesis must be **falsifiable**: state the prediction it makes.
 
@@ -105,7 +105,19 @@ Each hypothesis must be **falsifiable**: state the prediction it makes.
 
 If you cannot state the prediction, the hypothesis is a vibe: discard or sharpen it.
 
-**Show the ranked list to the user before testing.** They often have domain knowledge that re-ranks instantly ("we just deployed a change to #3"), or know hypotheses they've already ruled out. Cheap checkpoint, big time saver. Start testing straight after showing it; a reply re-ranks what is left.
+### Confirm the ranking, and wait
+
+Send the user one short message with:
+
+- the loop's command, and the failure it shows
+- the ranked list, each hypothesis with its prediction
+- the question: would they re-rank anything, or have they already ruled one out?
+
+They often have domain knowledge that re-ranks instantly ("we just deployed a change to #3").
+
+Then **stop and wait for the reply**, however long it takes. Skip the wait only when you were told not to ask, and put the ranked list in your final report instead, with what confirmed or ruled out each one.
+
+Phase 3 is done when you have called `graph` and the user has answered, or had told you not to ask. Probes and the fix come after that.
 
 ## Phase 4: Instrument
 

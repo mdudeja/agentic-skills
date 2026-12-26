@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), but not yet tried on a real case. Both are reviewed, credited and in the README. Next: discuss feedback on this plan.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. Next: go through the routes one by one, starting with bugs.
 
 ## Goal
 
@@ -61,6 +61,8 @@ It starts only by name, such as `/playbook bug L-007`. Work done without it foll
 1. **The plan**, for features, refactors and new projects: what will change, what won't, the acceptance criteria and where the tests go. This also gives `tdd` the test boundaries it must agree with you before writing a test.
 2. **The result**: the finished branch, ready to merge.
 
+A bug has no plan to agree. Its first stop is the ranked causes, and only when it needs `diagnosing-bugs`.
+
 Between the two it asks only when blocked, or when the work turns out to differ from the plan.
 
 #### Isolating the work (`worktree.md`)
@@ -86,7 +88,9 @@ Throwaway code that answers one question: a clickable page for logic, or several
 
 ### 3. `diagnosing-bugs` (import)
 
-The method for the bug route. Its main rule is to have a command that fails because of this bug before forming a theory. Obvious bugs skip to the regression test.
+The method for the bug route. Its main rule is to have a command that fails because of this bug before forming a theory. Before testing its ranked causes it shows them to the user and waits, unless told not to ask.
+
+**When to use it:** for a bug that resists a first look. If one look at the code explains the bug and a failing test confirms it, go straight to the fix. In a trial on 2026-12-27, two sessions with the skill and two without all fixed the same planted bug, and the skill cost about 40% more. It hasn't been tried on a bug that reading can't explain.
 
 ### 4. Worktree support in the indexer (its own repo)
 
