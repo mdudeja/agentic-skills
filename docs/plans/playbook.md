@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and awaiting review. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs, features and lists of tasks are written up below. Next is docs, which also has to settle the documentation side of the other routes.
+Status: **draft, main decisions settled on 2026-12-26.** Phase 1 is built and merged in the indexer repo. The agentic.nvim changes below are built and committed. The two skills of phase 2 are imported (`572e592`), reviewed, credited and in the README. `diagnosing-bugs` has been tried on a real bug in a scratch copy; `prototype` hasn't been tried yet. The routes are being settled one by one: bugs, features, lists of tasks and docs are written up below. Next are refactor and new project.
 
 ## Goal
 
@@ -33,6 +33,7 @@ One new skill, two imports, and a change to the indexer.
 skills/playbook/
   SKILL.md          choose a route, the stops, definition of done
   worktree.md       isolate the work, read before the first change
+  documentation.md  what gets written down and where, read by every route
   several.md        run a list of tasks, read when the request has more than one
   new-project.md
   feature.md
@@ -47,10 +48,10 @@ It starts only by name, such as `/playbook bug L-007`. Work done without it foll
 
 | Route | Steps |
 |---|---|
-| **New project** | Grill on purpose, users and constraints → glossary and first decisions → choose the stack → a skeleton that runs, with one real test, lint, type check and CI → `AGENTS.md` → indexer → first feature through the feature route |
+| **New project** | Grill on purpose, users and constraints → glossary and first decisions → choose the stack → a skeleton that runs, with one real test, lint, type check and CI → `AGENTS.md`, with the defaults and assumptions from the plan → indexer → first feature through the feature route |
 | **Feature** | Fetch the issue → explore the code → settle open questions → **agree the plan** → record it → worktree → `tdd`, one slice at a time → run it for real → done. Steps [below](#the-feature-route) |
 | **Bug** | Fetch or log the issue → worktree → find the code → a failing test → cause → fix → look for the same mistake elsewhere → done. Steps [below](#the-bug-route) |
-| **Docs** | Name the reader and what they need to do → worktree → write from the code, not from memory → run every command and example → done. Uses `writing-for-agents` when the reader is an agent |
+| **Docs** | Fetch the issue → give each fact its place → **agree what goes where** → worktree → write from the code → run every command → done. Steps [below](#the-docs-route) |
 | **Refactor** | Find what depends on the code → tests that pin today's behaviour → **agree the plan** → worktree → small steps, tests passing after each → done |
 
 **Prototype.** While settling open questions, one that has to be seen or tried goes to `prototype`. Questions that can be answered in words don't.
@@ -69,7 +70,7 @@ Phrases in the request, on any route. They combine, and the agent never picks th
 
 **The agent has two fixed stops:**
 
-1. **The plan**, for features, refactors and new projects.
+1. **The plan**, for features, refactors, docs and new projects.
 2. **The result**: the finished branch, ready to merge.
 
 Settling a feature's open questions can add more, since `grilling` asks in rounds and `prototype` confirms its question. A bug has no plan to agree. Its first stop is a question about the cause or the fix, and only when there is one to ask.
@@ -87,7 +88,8 @@ After the plan it asks only when blocked, or when the work turns out to differ f
    - **Anything else, including a bug no test reproduces:** call `diagnosing-bugs`. It has other ways to reproduce a bug, shows its ranked causes and waits, then fixes it. Go to step 7 afterwards.
 6. **Fix it**, then rerun the failing test. When there is more than one reasonable fix and the user would notice the difference, ask which one first.
 7. **Look for the same mistake elsewhere.** State the cause in one sentence, then call `references` on the code that was fixed and check each place against it. (No indexer: grep for it.) The same cause is fixed in the same task, with its own failing test. A different cause is logged as a new issue, or only listed in the report with `no issue`.
-8. **Finish** with the definition of done.
+8. **Update the docs** with `documentation.md`.
+9. **Finish** with the definition of done.
 
 The question in step 6 is there because the trial's real bug could be fixed on either side. Both sessions that stopped to show their ranked causes also asked which side was right, and the sessions that didn't stop chose for themselves. So `diagnosing-bugs` stays as it is for now.
 
@@ -102,6 +104,7 @@ The question in step 6 is there because the trial's real bug could be fixed on e
    - what will change, and what won't
    - the acceptance criteria
    - the slices in order, and where the tests go
+   - which Markdown docs will change, or "none"
    - suggested splits, when parts could be merged separately and still be useful, and the question whether to record one issue or several
    - with a remote tracker, the question whether to post it there
 5. **Record the plan** with `issues`, as the user answered:
@@ -112,7 +115,8 @@ The question in step 6 is there because the trial's real bug could be fixed on e
 6. **Isolate the work** with `worktree.md`. Glossary and decision changes from step 3 are the branch's first commit, so the main checkout stays clean.
 7. **Build.** Call `tdd`, one slice at a time, with a commit after each. The plan already agreed where the tests go.
 8. **Run it for real.** Go through each acceptance criterion in the running app or command.
-9. **Finish** with the definition of done.
+9. **Update the docs** with `documentation.md`.
+10. **Finish** with the definition of done.
 
 With `jump in`, steps 3 and 4 don't ask or wait: open questions, including any for `prototype`, become stated assumptions. The feature stays one issue, and nothing is posted remotely.
 
@@ -136,9 +140,60 @@ Ranked causes don't park a task, because they can be tested. `diagnosing-bugs` i
 
 **With `here`**, the list is strictly linear: the main agent does one task at a time, in the current checkout, and starts no sub-agent to work on one. The result is one uncommitted diff, so the report lists the changed files per issue. A parked task's edits are saved as a patch outside the project and taken out before the next one starts, without touching the user's own edits. Its question and the patch's path go in the report.
 
-#### Documentation (pending)
+#### What gets written down (`documentation.md`)
 
-What the bug and feature routes should do about docs is still open. It is settled together with the docs route.
+Every fact is written once, in one place, and only if it needs writing. For each one:
+
+1. **Can the code, a config file or the indexer tell you?** Leave it out.
+2. **Is it already written somewhere?** Update it there, and link to it from anywhere else.
+3. **Otherwise,** put it in the narrowest place that fits. Something about one symbol stays in the code. Only what is project-wide, affects several places, or would trip up someone doing similar work goes in a Markdown file.
+
+| Place | Holds | Written when |
+|---|---|---|
+| **Doc comment** | What a public symbol is for, and what its caller needs to know | The symbol is added or changed |
+| **Inline comment** | Why one particular line is odd | The line is written |
+| **Commit message** | Why this change was made | Every commit |
+| **Issue** | What was asked, the agreed plan, the cause of a bug | Every task, unless `no issue` |
+| **`AGENTS.md`** (`CLAUDE.md` points to it) | A short overview of the project, its languages and tools, commands, conventions, port and database defaults, assumptions made in the plan, and traps | At setup, then when a task reveals something |
+| **`README.md`** | What the project does, how to install and run it, what a user needs to know | At setup, then when any of that changes |
+| **`GLOSSARY.md`** | What the project's own words mean | A term is settled (`domain-modeling`) |
+| **`docs/adr/`** | Why a surprising, hard-to-reverse choice was made | Rarely (`domain-modeling`) |
+| **`.env.example`** | Which settings exist, without real values | A setting is added |
+| **`CONTRIBUTING.md`, `LICENSE`, changelog, user guides, deployment steps** | | The user asks. After that they are kept up to date |
+
+**Doc comments.** Written as if a generator will publish them as API documentation, in the format the language's own generator reads: JSDoc or TSDoc, Python docstrings, rustdoc, Go doc comments, LuaCATS.
+
+- Every public class, function, method and type that a task adds or changes gets one. Public means usable from outside its module.
+- The first sentence says what it is for and makes sense alone: generators and the indexer's `outline --docs` show only that line.
+- After it comes only what a caller can't see in the signature: units, limits, side effects, errors, what an empty result means, the order calls must be made in. Types already in the signature aren't repeated.
+- An example is added when correct use isn't clear from the signature.
+- Untouched code isn't documented along the way. The user can fill those gaps with the indexer's summaries (`write_to_source: true`), which write one line on what a declaration does, or ask for them through the docs route.
+
+New projects get these rules as a short part of `AGENTS.md`, so they also hold for work done without the playbook.
+
+**A line in `AGENTS.md`** has to earn its place, because every session loads it. A lesson goes there when it affects more than one place and someone would probably repeat the mistake without it. If a test or lint rule can prevent the mistake, add that instead. The agent adds lines on the task's branch and lists them in the report.
+
+**The docs step in every route:**
+
+1. Call `changes` for the declarations the task changed, and check that each public one has a correct doc comment. (No indexer: read the diff.)
+2. List every name, command, setting and visible behaviour that changed, and grep the Markdown docs and `.env.example` for each. Done when every match is true.
+3. Name what the task taught that isn't in the code, and give it its place from the table. "Nothing" is a normal answer.
+
+Outdated docs that the task didn't cause are listed in the report and left alone. Docs change on the task's own branch, so they are never wrong after a merge.
+
+#### The docs route
+
+For work that is only documentation: setting up `AGENTS.md` or the README, a file such as `CONTRIBUTING.md`, removing duplicates, filling in missing doc comments.
+
+1. **Get the issue** with `issues`, when the request names one.
+2. **Give each fact its place** with the test in `documentation.md`. Read the existing docs first, to find what is already written.
+3. **Agree what goes where, and wait.** One short message: what will be written and in which file, what will be removed as a duplicate, and what was left out and why.
+4. **Isolate the work** with `worktree.md`.
+5. **Write from the code.** Check each statement against it, not against memory or older docs. Call `writing-for-agents` for `AGENTS.md`.
+6. **Try it.** Run every command and example as written, and check every link.
+7. **Finish** with the definition of done. Lines about tests are marked as not applicable.
+
+When the code looks wrong rather than the docs, the code isn't touched: it is logged as a bug, or listed in the report with `no issue`.
 
 #### Isolating the work (`worktree.md`)
 
@@ -196,7 +251,7 @@ Three loops, each with an exit and a limit:
 - [ ] The full test suite, lint, type check and build pass, or the failures were there before the task
 - [ ] It was run for real when there is something to run, not only tested
 - [ ] `review-changes` has run and its findings are fixed or listed
-- [ ] Docs, glossary and decisions match the new behaviour
+- [ ] Every public symbol added or changed has a correct doc comment, and the Markdown docs match the new behaviour
 - [ ] No debug output, prototype code or unrelated edits in the diff
 - [ ] The issue, if there is one, is noted with the branch, and closed only after the merge
 
@@ -232,7 +287,7 @@ Stop after each for review.
 1. **Worktree support in the indexer** (done, merged as `f5822af`). Done when one server answers correctly for the main checkout and two worktrees that each define the same symbol differently, and a removed worktree's index is cleaned up.
 2. **Imports:** `prototype` and `diagnosing-bugs`, with credits and README entries. Done when each has run once on a real case.
 3. **`playbook` with `worktree.md`, `several.md` and the bug and feature routes**, plus the changes to `issues` and `review-changes`. Done when a real bug and a real feature run at the same time in one repo, each reaches a finished branch with no more than the planned stops, and the main checkout stays clean. Then a mixed list runs unattended, with one bug that has two reasonable fixes: that one is parked with its question, and the rest finish. This also tests whether sub-agents hand questions back reliably.
-4. **The docs, refactor and new project routes.** Same test for each.
+4. **The docs, refactor and new project routes.** Same test for each. Then the `commit-message` skill and its shortcut in agentic.nvim.
 5. **After some weeks of use:** decide on running several slices in parallel, PR descriptions, and a retrospective that improves a project's `AGENTS.md`.
 
 ## Decisions made
@@ -244,6 +299,8 @@ Stop after each for review.
 | Every feature gets a plan, however small | The agent doesn't judge what counts as small. The user skips the wait with `jump in` |
 | The plan suggests splits, and the user decides how many issues to record | Splitting is not the agent's call |
 | In a list, questions come first and a stuck task is parked | The user can leave while the rest finishes |
+| Each fact is written once, in the narrowest place that fits | Copies drift apart, and a long `AGENTS.md` isn't followed |
+| Public symbols get doc comments a generator can publish | API documentation comes from the code, and stays out of the Markdown files |
 | Nothing is posted to a remote tracker without asking | The user may not want every feature they work on to be public |
 | The playbook starts only by name, for now | The user decides when a task needs it |
 | No worktree rule outside the playbook, so `worktree` is a file in it and not a separate skill | Follows from the decision above |
@@ -252,10 +309,16 @@ Stop after each for review.
 
 ## Worktree support in agentic.nvim
 
-Built on 2026-12-26 in the plugin's main checkout; uncommitted, awaiting review.
+Built on 2026-12-26 and committed in the plugin's repo.
 
 - Every turn snapshots every checkout of the repo. Checkpoints name their checkout, are only restored there, and the limit of 200 applies per checkout.
 - The review, `:AgenticChanges` and a turn's rollback go to the checkout that changed, and ask when there are several. `:AgenticCheckpoints` always asks.
 - A worktree added during a turn is compared with the commit it was added at.
 
 Known gap: the handoff notes for another agent (`:AgenticHandoff`) still list only the workspace's own changes.
+
+## Commit messages (planned)
+
+A small `commit-message` skill in this repo. It drafts a message from the staged changes, or from all uncommitted ones when nothing is staged, saying why the change was made and not only what changed. It doesn't commit. It matters most with `here`, which leaves the commit to the user.
+
+agentic.nvim gets only a shortcut that starts the skill, added once the skill exists.
