@@ -24,7 +24,7 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 If the `agentic-indexer` tools are available, build a **change map**:
 
 1. Call `changes` with `since` set to the commit `git merge-base <fixed-point> HEAD` prints. It lists the changed declarations, how the changed files use each other, and the tests to run.
-2. Call `references`, with `precise` on and `text_mentions` off, on each declaration whose behaviour changed or that was removed, if other files can use it. Keep the callers outside the diff, including any that only the language server found.
+2. Call `references`, with `precise` on and `text_mentions` off, on each declaration whose behaviour changed or that was removed, if other files can use it. Keep the callers outside the diff, including any that only the language server found, and the "Language server" section itself.
 
 ### 2. Identify the spec source
 
@@ -67,7 +67,7 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 
 When you have a change map, put the `changes` part in both prompts. Give the callers to the Spec sub-agent only, or to the Standards one if there is no spec, with:
 
-> These are the callers outside the diff, already looked up, so there is no need to search for them again. Read each one and check that it still works with the new behaviour. Name every caller that breaks in your report, with its file and line, even when several break for the same reason. Entries under "Same name, not linked" may be a different symbol: check that first.
+> These are the callers outside the diff, already looked up, so there is no need to search for them again. Read each one and check that it still works with the new behaviour. Name every caller that breaks in your report, with its file and line, even when several break for the same reason. Where the list has a "Language server" section, trust the callers it confirms to be real ones. Otherwise, or for a caller it doesn't confirm, check first that the line uses this symbol: entries under "Same name, not linked" may be a different one. If you come across a caller the list missed or got wrong, report that too.
 
 **Standards sub-agent prompt** should include:
 

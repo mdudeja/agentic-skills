@@ -32,7 +32,13 @@ Then spawn a sub-agent with a fresh context window to walk the codebase. Put thi
 
 When the `agentic-indexer` tools are available, add:
 
-> Navigate with the agentic-indexer tools: `outline` for a module's interface, `references` with `precise` on for its callers, `graph` for what crosses a seam. Read a file once they have told you which part matters. Before a finding rests on a caller, read the calling line. Before it rests on there being none, check the text mentions `references` lists. Entries under "Same name, not linked" may be a different symbol.
+> Navigate with the agentic-indexer tools: `outline` for a module's interface, `references` with `precise` on for its callers, `graph` for what crosses a seam. Read a file once they have told you which part matters.
+>
+> When a `references` answer has a "Language server" section, trust it: take the callers it confirms or adds, or that there are none, without reading the calling lines or searching again. Check only the usages it lists as linked by the index but not reported by the server.
+>
+> Without that section, read the calling line before a finding rests on a caller, and check the listed text mentions before one rests on there being none. Entries under "Same name, not linked" may be a different symbol.
+>
+> If you come across a caller the indexer missed or got wrong, say so in your report, with its file and line.
 
 Don't follow rigid heuristics; explore organically and note where you experience friction:
 

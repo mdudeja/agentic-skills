@@ -40,7 +40,9 @@ Find who uses the code, because its callers say why it exists:
 - If the `agentic-indexer` tools are available, call `references` on the enclosing function or type. Then `read` the one or two callers that show its purpose best, and any callee the explanation depends on, by symbol rather than by whole file.
 - Otherwise, search for its name, and read the same callers and callees in their files.
 
-Mention a caller only after reading the calling line, since a match by name can be something else. Stop when you can explain what the code does and why it exists.
+When the `references` answer has a "Language server" section, trust the callers it confirms. Otherwise, mention a caller only after reading the calling line, since a match by name can be something else. If you notice a caller the indexer missed or got wrong, tell the user in one line.
+
+Stop when you can explain what the code does and why it exists.
 
 ### 4. Choose the concepts, and log them
 
