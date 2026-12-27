@@ -111,10 +111,12 @@ Paste a client's message and ask to log it, or refer to an issue by its ID:
 ```
 /issues log this, WhatsApp from Priya: "the total is wrong again..."
 /issues what's open?
-/issues move L-007 to GitHub
+/issues sync L-007
 ```
 
-Each local issue is a file in the project, `docs/issues/L-007-<title>.md`. The first time you log one, the skill asks whether to keep the log in git or only on your machine, and records that, along with the project's remote tracker, in `docs/agents/issue-tracker.md`.
+Each local issue is a file in the project, `docs/issues/L-007-<title>.md`. It keeps that name when you sync it: the file gets a link to the remote issue, and either ID finds it. Nothing is posted before you have seen the draft. The first time you log one, the skill asks whether to keep the log in git or only on your machine, and records that, along with the project's remote tracker, in `docs/agents/issue-tracker.md`.
+
+The skill numbers and updates the files with a script, which needs Python 3.9 or newer on Linux, macOS or WSL. Fetching from GitHub needs the [`gh`](https://cli.github.com) command, logged in.
 
 ## Thanks
 

@@ -1,6 +1,6 @@
 # Setting up a project
 
-Done once per project, before the first issue is logged.
+Done once per project, before the first issue is logged. When another skill called this one and already has an answer from the user, use it instead of asking again.
 
 ## 1. Ask about git
 
@@ -14,11 +14,16 @@ Recommend one if you can tell whether the repository is public. Wait for the ans
 
 ## 2. Write `docs/agents/issue-tracker.md`
 
-- **The file exists:** add the "Local log" section and keep the rest.
+- **The file exists:** add the "Settings" and "Local log" sections and keep the rest.
 - **It doesn't:** write it from this template, with the remote tracker from `git remote -v`. Ask the user which tracker they use when the remote doesn't show it, as with Jira.
 
 ```markdown
 # Issue tracker
+
+## Settings
+
+Folder: docs/issues
+Remote: github owner/repo
 
 ## Remote tracker
 
@@ -29,8 +34,15 @@ GitHub, `owner/repo`, through the `gh` CLI.
 
 ## Local log
 
-Issues that were never filed remotely: `docs/issues/L-<number>-<slug>.md`, kept in git.
+One file per issue in `docs/issues/`, kept in git. Use the `issues` skill to read or change them.
 ```
+
+`Settings` is read by the issue script, so keep each line as `Name: value`:
+
+- **`Folder`:** where the issue files go. Use another folder only if the user asked for one, and use it in the rest of this setup too.
+- **`Remote`:** `github owner/repo`, the tracker's name for anything else (`gitlab`, `jira`), or `none`.
+
+The "Remote tracker" section is for agents:
 
 - **GitLab:** `glab issue create` and `glab issue view <number> --comments`.
 - **Another tracker:** the user's description of how to reach it, in a sentence or two.
