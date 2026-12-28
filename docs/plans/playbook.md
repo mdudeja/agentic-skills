@@ -38,10 +38,11 @@ skills/playbook/
   worktree.md         isolate the work
   finish.md           docs, checks, commit, report
   documentation.md    what gets written down, and where
-  scripts/            worktree setup, new project setup
+  scripts/            new project setup
 
 skills/issues/
-  scripts/            one script that finds, logs, updates and lists issue files
+  scripts/            one script that finds, logs, updates and lists issue files,
+                      and creates their worktrees
                       (later: the dashboard page)
 ```
 
@@ -56,7 +57,7 @@ Status: in-progress
 Type: bug
 Reported: 2026-12-26, WhatsApp, Priya (client)
 Branch: bug/L-007-invoice-total
-Started from: a1b2c3d
+Started from: main at a1b2c3d
 
 ## Request
 An invoice with a discount code shows the discounted total, on screen and in the PDF.
@@ -234,11 +235,11 @@ Save the plan in the issue, show it, and wait. Approving it starts the build, or
 
 ### Isolating the work (`worktree.md`)
 
-One script does this, so the agent decides nothing. With `here` it creates nothing, and lists the files that already have uncommitted changes.
+One script does this, `issues.py worktree`, so the agent decides nothing. With `here` it creates nothing, and lists the files that already have uncommitted changes.
 
 - **The issue names a branch:** use its worktree, or add one for it.
 - **It doesn't:** create `.worktrees/<task>` on a new branch from the local default branch, or from the branch given. Hide `.worktrees/` through `.git/info/exclude`.
-- **The status is `planned`:** bring the branch up to date with the default branch first.
+- **The branch has no work on it yet,** as with a `planned` task: move it to the newest commit of the branch it started from.
 
 It prints the folder to work in, writes the branch and starting commit to the issue, and lists uncommitted files in the main checkout. Then:
 
@@ -343,7 +344,7 @@ Lists come after the single flows because they run those with nobody watching: a
 ## What the scripts are written in
 
 - **Issue script and dashboard:** Python 3 with only its standard library, so there is nothing to install. The dashboard is one more command of the same script: it serves a single HTML file with plain JavaScript, and the issue data as JSON.
-- **Worktree and new project setup:** plain shell, since they mostly run git commands.
+- **New project setup:** plain shell, since it mostly runs git commands.
 
 ## Not tested yet
 

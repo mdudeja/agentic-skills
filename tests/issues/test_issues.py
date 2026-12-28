@@ -155,7 +155,7 @@ class Logging(Case):
 class Working(Case):
     def test_every_status(self):
         self.add()
-        self.assertIn("type: bug", self.ok("begin", "L-001"))
+        self.assertIn("start from the beginning", self.ok("begin", "L-001"))
         self.assertEqual(self.status(), "in-progress")
         self.ok("steps", "L-001", "Failing test", "Finish")
         self.assertIn("step 2 of 2: Finish", self.ok("tick", "L-001", "failing test"))
@@ -165,10 +165,10 @@ class Working(Case):
         self.assertIn("Round up or down?", self.ok("begin", "L-001"))
         self.assertEqual(self.status(), "parked")
         self.assertIn("parked", self.refused("tick", "L-001", "Finish"))
-        self.assertIn("step 2 of 2: Finish", self.ok("begin", "L-001", "--comment", "Up"))
+        self.assertIn("at step 2 of 2: Finish", self.ok("begin", "L-001", "--comment", "Up"))
         self.assertEqual(self.status(), "in-progress")
         self.assertNotIn("## Open question", self.text())
-        self.assertRegex(self.text(), r"> Round up or down\?\n- [\dT:-]+Z: Answered: Up\n")
+        self.assertRegex(self.text(), r"Earlier question, answered:\n  > Round up or down\?\n  >\s*\n  > Answer: Up\n")
 
         self.assertIn("Finish", self.refused("set", "L-001", "status=implemented"))
         self.assertIn("status=implemented", self.ok("tick", "L-001", "Finish"))
@@ -177,14 +177,16 @@ class Working(Case):
 
         output = self.ok("begin", "L-001", "--comment", "Also for refunds")
         self.assertEqual(self.status(), "reopened")
-        self.assertIn("stay on bug/L-001-invoice", output)
+        self.assertIn("Reopened before it was merged", output)
         self.assertNotIn("## Progress", self.text())
         self.assertIn("Also for refunds", self.text())
 
         self.ok("set", "L-001", "status=done")
-        self.assertIn("type: bug", self.ok("begin", "L-001", "--comment", "Wrong again"))
+        self.assertIn("start from the beginning", self.ok("begin", "L-001", "--comment", "Wrong again"))
         self.assertEqual(self.status(), "reopened")
         self.assertNotIn("Branch:", self.text())
+        self.ok("worktree", "L-001")
+        self.assertIn("start from the beginning", self.ok("begin", "L-001"))
 
         for status in ("waiting", "declined"):
             self.ok("set", "L-001", f"status={status}")
@@ -206,7 +208,8 @@ class Working(Case):
     def test_without_only_plan_approving_goes_on(self):
         self.add(kind="feature")
         self.ok("begin", "L-001")
-        self.ok("steps", "L-001", "Agree the plan")
+        self.assertIn("approve L-001", self.ok("steps", "L-001", "Agree the plan"))
+        self.assertIn("approve L-001", self.refused("tick", "L-001", "Agree the plan"))
         self.assertIn("step 2 of 3: Export button", self.ok("approve", "L-001", "Export button", "Finish"))
         self.assertEqual(self.status(), "in-progress")
 
@@ -225,6 +228,16 @@ class Working(Case):
         self.ok("tick", "L-001", "One")
         self.ok("steps", "L-001", "Four")
         self.assertIn("## Progress\n\n- [x] One\n- [ ] Four\n", self.text())
+
+    def test_a_step_that_was_not_done_after_all(self):
+        self.add()
+        self.ok("begin", "L-001")
+        self.ok("steps", "L-001", "Failing test", "Cause and fix")
+        self.assertIn("no ticked step", self.refused("untick", "L-001", "Failing test"))
+        self.ok("tick", "L-001", "Failing test")
+        self.assertIn("step 1 of 2: Failing test", self.ok("untick", "L-001", "failing test"))
+        self.ok("steps", "L-001", "Diagnose", "Finish")
+        self.assertIn("## Progress\n\n- [ ] Diagnose\n- [ ] Finish\n", self.text())
 
     def test_everything_works_from_a_worktree(self):
         worktree = self.base / "shop-copy"
@@ -262,6 +275,140 @@ class Working(Case):
         for change in ("status=finished", "colour=red", "mode=fast", "remote=#5", "status=parked"):
             self.refused("set", "L-001", change)
         self.assertEqual(self.status(), "open")
+
+
+class Worktrees(Case):
+    branch = "bug/L-001-invoice-total-ignores-the-discount"
+
+    def setUp(self):
+        super().setUp()
+        self.add()
+        self.ok("begin", "L-001")
+        self.folder = self.repo / ".worktrees" / self.branch.replace("/", "-")
+
+    def out(self, *arguments, cwd=None):
+        return subprocess.run(["git", *arguments], cwd=cwd or self.repo, env=self.env, text=True,
+                              check=True, capture_output=True).stdout.strip()
+
+    def commit(self, name, cwd=None):
+        folder = cwd or self.repo
+        (folder / name).write_text(name)
+        self.out("add", name, cwd=folder)
+        self.out("commit", "-q", "-m", name, cwd=folder)
+
+    def test_a_new_branch_from_the_default_one(self):
+        (self.repo / "draft.txt").write_text("mine")
+        output = self.ok("worktree", "L-001")
+        self.assertIn(f"Work in: {self.folder}\n", output)
+        self.assertIn("not in this folder:\n  draft.txt\n\n", output)
+        self.assertEqual(self.out("branch", "--show-current", cwd=self.folder), self.branch)
+        self.assertRegex(self.text(), rf"Branch: {self.branch}\nStarted from: main at [0-9a-f]+\n")
+        self.assertNotIn(".worktrees", self.out("status", "--porcelain"))
+        self.assertIn(f"Work in: {self.folder}\n", self.ok("worktree", "L-001", cwd=self.folder))
+
+    def test_a_removed_folder_is_added_again(self):
+        self.ok("worktree", "L-001")
+        self.commit("fix.txt", self.folder)
+        self.out("worktree", "remove", str(self.folder))
+        self.ok("worktree", "L-001")
+        self.assertTrue((self.folder / "fix.txt").exists())
+
+    def test_a_taken_name_gets_a_number(self):
+        self.ok("worktree", "L-001")
+        self.ok("set", "L-001", "status=done")
+        self.ok("begin", "L-001", "--comment", "Wrong again")
+        self.ok("worktree", "L-001")
+        self.assertIn(f"Branch: {self.branch}-2\n", self.text())
+
+    def test_a_branch_that_is_gone_stops_the_work(self):
+        self.ok("worktree", "L-001")
+        self.out("worktree", "remove", str(self.folder))
+        self.out("branch", "-D", self.branch)
+        self.assertIn("is gone", self.refused("worktree", "L-001"))
+
+    def test_an_untouched_branch_follows_the_one_it_started_from(self):
+        self.ok("worktree", "L-001")
+        self.commit("new.txt")
+        self.assertIn("newest commit of main", self.ok("worktree", "L-001"))
+        self.assertTrue((self.folder / "new.txt").exists())
+        self.assertIn(self.out("rev-parse", "--short", "HEAD"), self.text())
+
+        (self.folder / "half-done.txt").write_text("x")
+        self.commit("newer.txt")
+        self.ok("worktree", "L-001")
+        self.assertFalse((self.folder / "newer.txt").exists())
+        self.assertTrue((self.folder / "half-done.txt").exists())
+
+        self.commit("half-done.txt", self.folder)
+        self.ok("worktree", "L-001")
+        self.assertFalse((self.folder / "newer.txt").exists())
+
+    def test_building_on_another_branch(self):
+        self.ok("worktree", "L-001")
+        self.out("switch", "-q", "-c", "feature/other")
+        self.commit("other.txt")
+        self.out("switch", "-q", "main")
+        self.assertIn("no local branch", self.refused("worktree", "L-001", "--from", "nope"))
+        self.ok("worktree", "L-001", "--from", "feature/other")
+        self.assertIn("Started from: feature/other at", self.text())
+        self.ok("worktree", "L-001")
+        self.assertTrue((self.folder / "other.txt").exists())
+
+        self.commit("work.txt", self.folder)
+        self.assertIn("already has work", self.refused("worktree", "L-001", "--from", "main"))
+        self.assertTrue((self.folder / "work.txt").exists())
+
+    def test_here_creates_nothing(self):
+        (self.repo / "draft.txt").write_text("mine")
+        output = self.ok("worktree", "L-001", "--here")
+        self.assertIn(f"Work in: {self.repo}\n", output)
+        self.assertIn("Uncommitted files here:\n  draft.txt\n", output)
+        self.assertIn("Branch: here\nStarted from: main at", self.text())
+        self.assertFalse((self.repo / ".worktrees").exists())
+        self.ok("set", "L-001", "status=implemented")
+
+    def test_env_files_are_copied_only_after_a_yes(self):
+        (self.repo / ".git/info").mkdir(exist_ok=True)
+        with open(self.repo / ".git/info/exclude", "a") as file:
+            file.write(".env*\nnode_modules/\n")
+        (self.repo / "api").mkdir()
+        (self.repo / "api/keep.txt").write_text("x")
+        self.out("add", "api/keep.txt")
+        self.out("commit", "-q", "-m", "api")
+        (self.repo / "node_modules/pkg").mkdir(parents=True)
+        for name in (".env", "api/.env.local", "node_modules/pkg/.env"):
+            (self.repo / name).write_text("KEY=1")
+        output = self.ok("worktree", "L-001")
+        self.assertIn("Ask the user whether to copy .env, api/.env.local into", output)
+        self.assertFalse((self.folder / ".env").exists())
+
+        self.ok("worktree", "L-001", "--env", "yes")
+        self.assertTrue((self.folder / "api/.env.local").exists())
+        self.assertFalse((self.folder / "node_modules").exists())
+        (self.folder / ".env").write_text("KEY=2")
+        self.ok("worktree", "L-001")
+        self.assertEqual((self.folder / ".env").read_text(), "KEY=2")
+
+        self.add("Second")
+        self.ok("begin", "L-002")
+        self.assertIn("Copied: .env, api/.env.local", self.ok("worktree", "L-002"))
+
+    def test_jump_in_does_not_ask_about_env_files(self):
+        (self.repo / ".gitignore").write_text(".env\n")
+        (self.repo / ".env").write_text("KEY=1")
+        self.ok("begin", "L-001", "--mode", "jump in")
+        self.assertIn("Not copied: .env", self.ok("worktree", "L-001"))
+
+    def test_implemented_needs_everything_committed(self):
+        self.ok("worktree", "L-001")
+        (self.folder / "fix.txt").write_text("x")
+        self.assertIn("fix.txt", self.refused("set", "L-001", "status=implemented"))
+        self.commit("fix.txt", self.folder)
+        self.ok("set", "L-001", "status=implemented")
+
+    def test_a_repo_without_commits(self):
+        self.out("update-ref", "-d", "HEAD")
+        self.assertIn("no commits yet", self.refused("worktree", "L-001"))
 
 
 class Remote(Case):

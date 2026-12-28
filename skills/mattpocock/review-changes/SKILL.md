@@ -1,6 +1,6 @@
 ---
 name: review-changes
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: 'Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo''s documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X".'
 argument-hint: "<branch | commit | tag> [spec path]"
 ---
 
@@ -10,6 +10,14 @@ Two-axis review of the changes since a fixed point the user supplies:
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+
+## Worktree
+
+When the caller names a worktree:
+
+- run git there
+- pass it as `worktree` on every indexer call
+- name it in both sub-agent prompts as the folder to read
 
 ## Process
 
@@ -30,12 +38,13 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 ### 3. Identify the spec source
 
-Look for the originating spec, in this order:
+An issue file or spec that the user or the caller passed is the spec. Otherwise look for it, in this order:
 
 1. Issue references in the commit messages (`#123`, `Closes #45`, `L-007`, GitLab `!67`, etc.). Call the Skill tool with "issues" to fetch them. (No such skill, or it can't fetch one: ask the user to paste it.)
-2. A path the user passed as an argument.
-3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+2. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
+3. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+
+Stop at the first step that yields a spec source; do not continue searching once one is identified.
 
 ### 4. Identify the standards sources
 
@@ -46,7 +55,7 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
 
-Each smell reads *what it is* → *how to fix*; match it against the diff:
+Each smell reads _what it is_ → _how to fix_; match it against the diff:
 
 - **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
 - **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.

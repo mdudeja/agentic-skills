@@ -1,0 +1,5 @@
+interface:
+  display_name: "Playbook"
+  short_description: "Take a bug or feature from request to finished branch"
+policy:
+  allow_implicit_invocation: false

@@ -6,6 +6,7 @@ Skills for coding agents, for real development work. They follow the `SKILL.md` 
 |---|---|
 | [explain-code](skills/explain-code/SKILL.md) | Explains code you point at and teaches the language features, data structures and algorithms in it. Can keep a log, so later explanations skip what you already know. |
 | [issues](skills/issues/SKILL.md) | Logs client requests that arrive by email, WhatsApp or phone as files in the project, and fetches issues from that log or from GitHub, GitLab and other trackers. |
+| [playbook](skills/playbook/SKILL.md) | Takes a bug or a feature from request to a branch that is ready to merge, in its own git worktree. Asks you at every decision, and picks up where it stopped. Needs `issues`, and works best with `tdd`, `diagnosing-bugs`, `review-changes`, `prototype`, `grilling` and `domain-modeling`. |
 
 ### Imported skills
 
@@ -117,6 +118,29 @@ Paste a client's message and ask to log it, or refer to an issue by its ID:
 Each local issue is a file in the project, `docs/issues/L-007-<title>.md`. It keeps that name when you sync it: the file gets a link to the remote issue, and either ID finds it. Nothing is posted before you have seen the draft. The first time you log one, the skill asks whether to keep the log in git or only on your machine, and records that, along with the project's remote tracker, in `docs/agents/issue-tracker.md`.
 
 The skill numbers and updates the files with a script, which needs Python 3.9 or newer on Linux, macOS or WSL. Fetching from GitHub needs the [`gh`](https://cli.github.com) command, logged in.
+
+## Using playbook
+
+It runs only when you call it by name. Say what you need, or name an issue:
+
+```
+/playbook bug: the invoice total ignores the discount
+/playbook feature: export invoices as CSV
+/playbook L-012
+/playbook L-012: round half up instead
+```
+
+The last one answers a question it asked, or reopens finished work with a comment. Every task has an issue file that holds its plan, progress and open question, so the same command resumes it in any session.
+
+Put these before the colon to change how it works:
+
+| Option | What changes |
+|---|---|
+| `only plan` | It stops once you have approved the plan |
+| `jump in` | It doesn't ask or wait for approval, and lists the choices it made |
+| `here` | It works on the current branch, without a worktree or commits |
+
+Each task gets a branch and a folder in `.worktrees/`. It commits there and nowhere else. Merging, pushing and removing the folder are up to you.
 
 ## Thanks
 

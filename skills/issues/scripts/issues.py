@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Keep a project's local issue files: number them, move them through their
-statuses, tick their steps, and keep them in step with GitHub.
+statuses, tick their steps, give each its own git worktree, and keep them in
+step with GitHub.
 
 Run it anywhere inside the project. It always works on the main checkout, so
 every worktree sees the same issues. Python 3.9+, standard library only.
@@ -15,6 +16,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +35,8 @@ ACTIVE = ["in-progress", "reopened"]
 UNFINISHED = ["open", "planned", "parked"] + ACTIVE
 CLOSED = ["done", "declined"]
 REMOTE_LIMIT = 100
+# Ends with `approve` instead of `tick`, which is where `only plan` stops the work.
+PLAN_STEP = "Agree the plan"
 
 FIELDS = ["Status", "Type", "Reported", "Mode", "Branch", "Started from",
           "Needs", "Extends", "Remote", "Synced", "Reopened"]
@@ -115,6 +119,14 @@ def git(folder, *arguments):
     result = subprocess.run(["git", "-C", str(folder), *arguments],
                             capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def git_or_stop(folder, *arguments):
+    result = subprocess.run(["git", "-C", str(folder), *arguments],
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise Problem(f"git {arguments[0]} failed: {result.stderr.strip()}")
+    return result.stdout.strip()
 
 
 # ------------------------------------------------------------------ issue files
@@ -454,7 +466,10 @@ def print_step(issue):
         print(f"File: {issue.path}")
         if issue.get("Mode"):
             print(f"Mode: {issue.get('Mode')}")
-        print(f"When done: {command('tick', issue.id, name)}")
+        if name == PLAN_STEP:
+            print(f"When the user approves: {command('approve', issue.id)} \"<step>\" \"<step>\" …")
+        else:
+            print(f"When done: {command('tick', issue.id, name)}")
     else:
         print(f"{issue.label}  all {len(issue.steps)} steps are done.")
         print(f"File: {issue.path}")
@@ -619,6 +634,8 @@ def do_begin(log, options):
             decide += take_in(issue, remote)
         if options.mode:
             issue.set("Mode", options.mode)
+        if options.type:
+            issue.set("Type", options.type)
         carries_on = decide_start(issue, comment)
         if park_for(issue, decide):
             carries_on = False
@@ -645,8 +662,7 @@ def decide_start(issue, comment):
 
     if status == "parked":
         question = issue.section("Open question")
-        issue.add_note(f"Asked:\n{question}")
-        issue.add_note(f"Answered: {comment}" if "\n" not in comment else f"Answered:\n{comment}")
+        issue.add_note(f"Earlier question, answered:\n{question}\n\nAnswer: {comment}")
         issue.set_section("Open question", "")
         issue.set("Status", "in-progress")
     elif status in ("implemented", "done"):
@@ -656,7 +672,8 @@ def decide_start(issue, comment):
             issue.set("Branch", "")
             issue.set("Started from", "")
         issue.add_note(f"Reopened: {comment}" if "\n" not in comment else f"Reopened:\n{comment}")
-        issue.set("Reopened", f"{now()}, {shorten(comment)}")
+        when = "after" if status == "done" else "before"
+        issue.set("Reopened", f"{now()}, {when} merging: {shorten(comment)}")
         issue.steps = []
         issue.set("Status", "reopened")
     else:
@@ -668,18 +685,20 @@ def decide_start(issue, comment):
 
 
 def print_start(issue):
-    if issue.steps:
-        print_step(issue)
-        return
-    print(f"{issue.label}  {issue.status}, no steps yet.\nFile: {issue.path}")
+    if step := issue.current_step:
+        print(f"{issue.label}  {issue.status}, at step {step[0]} of {len(issue.steps)}: {step[1]}")
+    elif issue.steps:
+        print(f"{issue.label}  {issue.status}, all {len(issue.steps)} steps are done.")
+    else:
+        print(f"{issue.label}  {issue.status}, no steps yet.")
+        if "before merging" in issue.get("Reopened"):
+            print("Reopened before it was merged: do what the user asked, then finish.")
+        else:
+            print("Nothing is done yet: start from the beginning.")
+    print(f"File: {issue.path}\nType: {issue.get('Type')}")
     if issue.get("Mode"):
         print(f"Mode: {issue.get('Mode')}")
-    if issue.get("Reopened") and issue.get("Branch"):
-        print(f"Reopened before it was merged: stay on {issue.get('Branch')}, "
-              "do the work, then finish.")
-    else:
-        print(f"Nothing is done yet. Start from the beginning (type: {issue.get('Type')}).")
-    print(f"Next: {command('steps', issue.id)} \"<step>\" \"<step>\" …")
+    print(f"Next: {command('worktree', issue.id)}")
 
 
 def print_stop(issue):
@@ -693,6 +712,169 @@ def print_stop(issue):
               f"To reopen it: {command('begin', issue.id, '--comment')} \"<what to change>\"")
     else:
         print(f"To take it up again: {command('set', issue.id, 'status=open')}")
+
+
+def default_branch(root):
+    remote = git(root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD") or ""
+    for branch in (remote.removeprefix("origin/"), "main", "master"):
+        if branch and git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
+            return branch
+    raise Problem("Can't tell which branch is the default one. Ask the user, then pass it as --from.")
+
+
+def worktree_of(root, branch):
+    """The folder where a branch is checked out, if any."""
+    folder = None
+    for line in git_or_stop(root, "worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree "):
+            folder = Path(line.removeprefix("worktree "))
+        elif line == f"branch refs/heads/{branch}":
+            return folder
+    return None
+
+
+def changed_files(folder, leave_out=None):
+    """Uncommitted files, new ones included."""
+    lines = (git(folder, "-c", "core.quotePath=false", "status", "--porcelain",
+                 "--untracked-files=all") or "").splitlines()
+    files = [line.split(maxsplit=1)[1] for line in lines]
+    return [f for f in files if not (leave_out and (folder / f).is_relative_to(leave_out))]
+
+
+def print_files(files, limit=20):
+    for file in files[:limit]:
+        print(f"  {file}")
+    if len(files) > limit:
+        print(f"  and {len(files) - limit} more")
+
+
+def require_committed(log, issue):
+    branch = issue.get("Branch")
+    folder = worktree_of(log.root, branch) if branch and branch != "here" else None
+    if folder and (files := changed_files(folder, log.folder)):
+        raise Problem(f"{issue.label} has uncommitted files in {folder}. Commit them first:\n"
+                      + "\n".join(f"  {file}" for file in files))
+
+
+def open_worktree(log, issue, base):
+    """The issue's own worktree, on its own branch. Creates what is missing."""
+    root, branch = log.root, issue.get("Branch")
+    if base and not git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{base}"):
+        raise Problem(f"There is no local branch {base}.")
+    git_or_stop(root, "worktree", "prune")
+
+    if branch:
+        if not git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
+            raise Problem(f"The branch {branch} of {issue.label} is gone. Ask the user what "
+                          f"happened to it. To start over: {command('set', issue.id, 'branch=')}")
+        folder = worktree_of(root, branch)
+        if not folder:
+            folder = root / ".worktrees" / branch.replace("/", "-")
+            git_or_stop(root, "worktree", "add", str(folder), branch)
+        move_to_newest(issue, folder, base)
+        return folder
+
+    base = base or default_branch(root)
+    name = f"{issue.get('Type')}/{issue.path.stem}"
+    number, branch = 1, name
+    while (git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
+           or (root / ".worktrees" / branch.replace("/", "-")).exists()):
+        number += 1
+        branch = f"{name}-{number}"
+    folder = root / ".worktrees" / branch.replace("/", "-")
+
+    exclude = Path(git_or_stop(root, "rev-parse", "--path-format=absolute",
+                               "--git-common-dir")) / "info/exclude"
+    hidden = exclude.read_text() if exclude.exists() else ""
+    if ".worktrees/" not in hidden.splitlines():
+        exclude.parent.mkdir(exist_ok=True)
+        exclude.write_text(hidden + ("" if hidden.endswith("\n") or not hidden else "\n")
+                           + ".worktrees/\n")
+    git_or_stop(root, "worktree", "add", "-b", branch, str(folder), base)
+    issue.set("Branch", branch)
+    issue.set("Started from", f"{base} at {git_or_stop(folder, 'rev-parse', '--short', 'HEAD')}")
+    return folder
+
+
+def move_to_newest(issue, folder, base):
+    """While a branch has no work on it, keep it at the tip of what it started from."""
+    old_base, _, start = issue.get("Started from").rpartition(" at ")
+    head = git_or_stop(folder, "rev-parse", "HEAD")
+    untouched = start and head.startswith(start) and not changed_files(folder)
+    if base and base != old_base and not untouched:
+        raise Problem(f"{issue.get('Branch')} already has work on it, so it can't move to {base}. "
+                      "Ask the user.")
+    base = base or old_base
+    tip = git(folder, "rev-parse", "--verify", "--quiet", f"refs/heads/{base}")
+    if untouched and tip:
+        if tip != head:
+            git_or_stop(folder, "reset", "--hard", "--quiet", tip)
+            print(f"Moved {issue.get('Branch')} to the newest commit of {base}.")
+        issue.set("Started from", f"{base} at {git_or_stop(folder, 'rev-parse', '--short', 'HEAD')}")
+
+
+def copy_env_files(log, issue, folder, answer):
+    """Copy ignored .env files into a worktree, if the user agreed to it."""
+    if answer:
+        git_or_stop(log.root, "config", "issues.copyEnv", answer)
+    ignored = git(log.root, "-c", "core.quotePath=false", "ls-files", "--others", "--ignored",
+                  "--exclude-standard", "--directory") or ""
+    missing = [file for file in ignored.splitlines()
+               if re.fullmatch(r"\.env(\..+)?", Path(file).name) and not file.endswith("/")
+               and not (folder / file).exists()]
+    if not missing:
+        return
+    answer = git(log.root, "config", "--get", "issues.copyEnv")
+    if answer == "yes":
+        for file in missing:
+            (folder / file).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(log.root / file, folder / file)
+        print(f"Copied: {', '.join(missing)}")
+    elif answer or issue.get("Mode"):
+        print(f"Not copied: {', '.join(missing)}")
+    else:
+        print(f"Ask the user whether to copy {', '.join(missing)} into this project's worktrees. "
+              f"Then run: {command('worktree', issue.id, '--env')} yes (or no)")
+
+
+def do_worktree(log, options):
+    in_git = git(log.root, "rev-parse", "--git-dir")
+    if in_git and not git(log.root, "rev-parse", "--verify", "--quiet", "HEAD"):
+        raise Problem("This repo has no commits yet, and a worktree starts from one. "
+                      "Ask the user to make the first commit.")
+    if not in_git and not options.here:
+        raise Problem("This project isn't a git repository, so it can't have worktrees. "
+                      f"To work in it directly: {command('worktree', options.id, '--here')}")
+    with log.locked():
+        issue = log.get(options.id)
+        require_active(issue)
+        branch = issue.get("Branch")
+        if options.here and branch not in ("", "here"):
+            raise Problem(f"{issue.label} already has the branch {branch}. Ask the user.")
+        here = options.here or branch == "here"
+        if here:
+            folder = Path(git(Path.cwd(), "rev-parse", "--show-toplevel") or log.root)
+            issue.set("Branch", "here")
+            if in_git and not issue.get("Started from"):
+                current = git(folder, "branch", "--show-current") or "a detached commit"
+                issue.set("Started from", f"{current} at {git(folder, 'rev-parse', '--short', 'HEAD')}")
+        else:
+            folder = open_worktree(log, issue, options.base)
+        issue.save()
+
+    print(f"Work in: {folder}")
+    print(f"Branch: {issue.get('Branch')}, from {issue.get('Started from')}")
+    if not here:
+        copy_env_files(log, issue, folder, options.env)
+    if in_git and (files := changed_files(folder if here else log.root, log.folder)):
+        print("Uncommitted files here:" if here else
+              "Uncommitted in the main checkout, so not in this folder:")
+        print_files(files)
+    print()
+    if issue.steps:
+        print_step(issue)
+    else:
+        print(f"Next: {command('steps', issue.id)} \"<step>\" \"<step>\" …")
 
 
 def do_steps(log, options):
@@ -715,8 +897,24 @@ def do_tick(log, options):
         if one_line(options.step).casefold() != name.casefold():
             raise Problem(f"'{options.step}' is not the current step of {issue.label}. "
                           f"Step {number} of {len(issue.steps)} is '{name}'.")
+        if name == PLAN_STEP:
+            raise Problem(f"This step ends when the user approves the plan: "
+                          f"{command('approve', issue.id)} \"<step>\" \"<step>\" …")
         issue.steps = [(True, n) if i == number else (t, n)
                        for i, (t, n) in enumerate(issue.steps, 1)]
+        issue.save()
+    print_step(issue)
+
+
+def do_untick(log, options):
+    """A ticked step turned out not to be done."""
+    with log.locked():
+        issue = log.get(options.id)
+        require_active(issue)
+        name = one_line(options.step).casefold()
+        if (True, name) not in [(t, n.casefold()) for t, n in issue.steps]:
+            raise Problem(f"{issue.label} has no ticked step '{options.step}'.")
+        issue.steps = [(t and n.casefold() != name, n) for t, n in issue.steps]
         issue.save()
     print_step(issue)
 
@@ -779,6 +977,8 @@ def do_set(log, options):
         if status == "implemented" and issue.current_step:
             raise Problem(f"{issue.label} still has unticked steps, first "
                           f"'{issue.current_step[1]}'.")
+        if status == "implemented":
+            require_committed(log, issue)
         for field in ("Needs", "Extends"):
             if changes.get(field):
                 changes[field] = known_ids(log, changes[field])
@@ -915,12 +1115,22 @@ def parse(arguments):
     sub = add("begin", do_begin, "Decide where work on an issue starts or resumes.")
     sub.add_argument("--comment", help="the user's answer or new request (- for standard input)")
     sub.add_argument("--mode", choices=MODES)
-    sub.add_argument("--type", choices=TYPES, help="for a remote issue without a local copy")
+    sub.add_argument("--type", choices=TYPES, help="needed for a remote issue without a local file")
+
+    sub = add("worktree", do_worktree, "Print the folder to work in, and create it if needed.")
+    sub.add_argument("--from", dest="base", metavar="BRANCH",
+                     help="start from this branch instead of the default one")
+    sub.add_argument("--here", action="store_true", help="work on the current branch instead")
+    sub.add_argument("--env", choices=["yes", "no"],
+                     help="the user's answer on copying .env files, kept for this project")
 
     sub = add("steps", do_steps, "Set the steps still to do. Ticked ones stay.")
     sub.add_argument("steps", nargs="+")
 
     sub = add("tick", do_tick, "Tick the current step and print the next.")
+    sub.add_argument("step")
+
+    sub = add("untick", do_untick, "Open a ticked step again, because it wasn't done after all.")
     sub.add_argument("step")
 
     sub = add("approve", do_approve, "Record that the user approved the plan, and its steps.")

@@ -7,6 +7,13 @@ description: Build a throwaway prototype to answer a design question. Use when t
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.
 
+## Worktree
+
+When the caller names a worktree, that is the checkout the prototype builds on:
+
+- work in that folder
+- pass it as `worktree` on every indexer call.
+
 ## Process
 
 ### 1. Find the code
@@ -53,6 +60,8 @@ Do all the prototype's work in that folder. The real change gets a branch of its
 Follow the file you opened in step 2, within the rules below.
 
 ### 6. Capture it
+
+When another skill called this one, do only the first step, then give it the question, the verdict, the branch name and the commit.
 
 1. **Commit the prototype** to `prototype/<name>`. It is the **primary source** for the decision, and is never merged.
 2. **Record the answer** in the implementation issue: the question, the verdict, the branch name and the commit. (No issue: in the commit message of the real change.)
