@@ -1,6 +1,6 @@
 # Playbook: one flow for day-to-day work
 
-Status: **reviewed 2026-12-28. Nothing in "What to build" exists yet.** Phase 1 is worked out in [playbook-phase-1.md](playbook-phase-1.md). This plan replaces two earlier versions, and follows the flows the user drew for new projects, bugs and features.
+Status: **reviewed 2026-12-28. All five phases are built; 3 to 5 are first drafts.** Details: [phase 1](playbook-phase-1.md), [phase 2](playbook-phase-2.md), [phase 3](playbook-phase-3.md), [phases 4 and 5](playbook-phase-4-5.md). This plan replaces two earlier versions.
 
 ## Goal
 
@@ -188,7 +188,7 @@ For work that is only documentation.
 
 ### New project
 
-Runs in a folder the user made. There are no commits: the user makes the first one. Its state is kept in the project plan, which has a Progress checklist too.
+Runs in a folder the user made. There are no commits: the user makes the first one. Its state is kept in an issue with the type `project`, and the project plan is that issue's Plan section.
 
 1. **Set up the folder** with a script. It reports `empty`, `documents`, `code` or `plan`, ignoring files like `.gitignore` and `LICENSE`. It runs `git init` if needed, except when it finds code: then nothing changes until the user has answered.
    - **`empty`:** go to step 2.
@@ -204,7 +204,7 @@ Runs in a folder the user made. There are no commits: the user makes the first o
 3. **Agree the plan** with `plan.md`. Each feature of the first version gets its own heading. Approving the plan starts the build.
 4. **Phase 1: a skeleton that runs.** The thinnest working version, with one real test, lint, a type check, and one command that runs all three. CI, if wanted, runs that command. On existing code, add only what is missing. Done when that command passes.
 5. **Phase 2: starting docs** with `documentation.md`: `AGENTS.md`, a `CLAUDE.md` that points to it, the README, and `.env.example` if there are settings.
-6. **Record the features.** A script moves each feature from the plan into its own issue file and leaves a link. They stay rough until someone works on them.
+6. **Record the features.** `issues.py split` moves each feature from the plan into its own issue file and leaves a link. They stay rough until someone works on them.
 7. **Report and stop.** Say how to install, run and check it, and that the first commit has to come before any other flow, because a worktree starts from a commit.
 
 ### Several tasks

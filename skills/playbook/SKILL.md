@@ -1,7 +1,7 @@
 ---
 name: playbook
-description: Takes a bug or a feature from request to a branch that is ready to merge, in its own git worktree, with the plan, questions and progress kept in an issue file.
-argument-hint: "bug|feature|<id> [here] [jump in] [only plan]: <description, answer or comment>"
+description: Takes a bug, feature, refactor or docs task, or a list of them, from request to a branch that is ready to merge, and starts new projects. Keeps the plan, questions and progress of each task in an issue file.
+argument-hint: "new|bug|feature|refactor|docs|<id>|<ids>|all planned [here] [jump in] [only plan]: <description, answer or comment>"
 disable-model-invocation: true
 ---
 
@@ -16,22 +16,28 @@ Call the Skill tool with "issues" now. `issues.py` below is the script in that s
 | Request                               | Meaning                                             |
 | ------------------------------------- | --------------------------------------------------- |
 | `bug: the total ignores the discount` | A new task, with its type and description           |
+| `new: an invoicing app for freelancers` | A new project in this folder                        |
 | `feature L-012 only plan`             | An issue, the type the user gives it, and an option |
 | `L-012: round half up instead`        | An issue, with an answer or comment                 |
+| `L-005 to L-008`, `all planned`       | A list of tasks                                     |
 
-- **Before the colon:** the type (`bug`, `feature` or `change`), the ID and the options. Without a colon, options come right after the ID.
+- **Before the colon:** the type (`bug`, `feature`, `change`, `refactor`, `docs` or `new`), the ID and the options. Without a colon, options come right after the ID.
 - **After the colon:** the user's own words. An option's name in there is only text.
 - **Options:** `here`, `jump in` and `only plan`, with or without `--`.
 
-Only bugs, features and changes have a flow so far. If the request is anything else, say so and stop. If a new task has no type, ask whether it is a bug or a feature.
+If a new task has no type, ask which one it is.
+
+**For `new`,** start with [new-project.md](./new-project.md).
+
+**For a list of tasks,** follow [several.md](./several.md) instead of the steps below. `only plan` works on one task at a time, so for a list say that and stop.
 
 ## Start or resume
 
-1. **For a new task,** log it with the `issues` skill, then come back here with its ID. If the message held several requests, ask which one to work on.
+1. **For a new task,** log it with the `issues` skill, then come back here with its ID. If the message held several requests, ask whether to work on one of them or on all as a list.
 2. **Run `issues.py begin <id>`** with what the user gave: `--type`, `--mode "only plan"` or `--mode "jump in"`, and `--comment` for an answer or comment.
 3. **If it says to stop,** show the user what it printed and end there.
 4. **Read [worktree.md](./worktree.md)** and run `issues.py worktree <id>`, with `--here` for that option if the user gave it.
-5. **Open the flow:** [bug.md](./bug.md) for a `bug`, [feature.md](./feature.md) for a `feature` or `change`. Go to the step the last command printed. If it printed a `steps` command instead, the issue was reopened before merging: run that with what the user asked, and do that work test-first.
+5. **Open the flow:** [bug.md](./bug.md) for a `bug`, [feature.md](./feature.md) for a `feature` or `change`, [refactor.md](./refactor.md), [docs.md](./docs.md), or [new-project.md](./new-project.md) for a `project`. Go to the step the last command printed. If it printed a `steps` command instead, the issue was reopened before merging: run that with what the user asked, and do that work test-first.
 
 ## Rules for every flow
 

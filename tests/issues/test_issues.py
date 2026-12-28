@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -25,6 +27,7 @@ issues, action = json.load(open(path)), arguments[:2]
 if action == ["repo", "view"]:
     print('{"visibility": "PUBLIC"}')
 elif action == ["issue", "list"]:
+    open(path + ".asked", "w").write(" ".join(arguments))
     print(json.dumps([i for i in issues.values() if i["state"] == "OPEN"]))
 elif action == ["issue", "view"]:
     if arguments[2] not in issues:
@@ -109,7 +112,7 @@ class Case(unittest.TestCase):
         self.gh_data.write_text(json.dumps({"123": {
             "number": 123, "title": "Wrong total", "state": state, "body": body,
             "createdAt": "2026-12-01T08:00:00Z", "author": {"login": "sam"},
-            "url": "https://github.com/someone/shop/issues/123",
+            "url": "https://github.com/someone/shop/issues/123", "labels": [{"name": "accepted"}],
             "comments": [{"author": {"login": "sam"}, "body": text, "url": f"comment-{number}",
                           "createdAt": f"2026-12-02T08:00:0{number}Z"}
                          for number, text in enumerate(comments)]}}))
@@ -288,10 +291,65 @@ class Flows(Case):
         for number, (kind, first) in enumerate((("bug", "step 1 of 5: Failing test"),
                                                 ("feature", "step 1 of 3: Explore"),
                                                 ("change", "step 1 of 3: Explore"),
-                                                ("docs", '"<step>"')), 1):
+                                                ("refactor", "step 1 of 2: Find what"), ("docs", "step 1 of 2: Give"),
+                                                ("question", '"<step>"')), 1):
             self.add(kind, kind=kind)
             self.ok("begin", f"L-00{number}")
             self.assertIn(first, self.ok("worktree", f"L-00{number}"))
+
+    def test_a_refactor_is_pinned_once_and_reviewed(self):
+        self.add(kind="refactor")
+        self.ok("begin", "L-001")
+        self.ok("worktree", "L-001")
+        self.ok("tick", "L-001", "Find what depends on it")
+        self.assertIn("what the plan builds", self.refused("approve", "L-001"))
+        self.assertIn("step 3 of 7: Pin today's behaviour", self.ok("approve", "L-001", "Move", "Rename"))
+        self.ok("tick", "L-001", "Pin today's behaviour")
+        self.ok("steps", "L-001", "--flow", "replan")
+        self.assertIn("step 5 of 8: Move", self.ok("approve", "L-001", "Move", "Rename"))
+        self.assertIn("- [ ] Rename\n- [ ] Review\n- [ ] Finish\n", self.text())
+
+    def test_a_new_project_from_no_commit_to_its_features(self):
+        self.git("update-ref", "-d", "HEAD")
+        self.add("Shop", kind="project")
+        self.ok("begin", "L-001")
+        self.assertIn("Settle what it is", self.ok("worktree", "L-001", "--here"))
+        self.assertIn("from no commit yet", self.ok("worktree", "L-001"))
+        self.ok("tick", "L-001", "Settle what it is")
+        path = self.path()
+        path.write_text(path.read_text().replace("## Progress", "## Plan\n\nA shop.\n\n"
+                        "### Feature: Invoice list\n\nAll of them.\n\n### Feature: Export\n\n"
+                        "As CSV.\n\n#### Columns\n\nThree.\n\n### Later\n\nLogin.\n\n## Progress"))
+        self.assertIn("step 3 of 6: Skeleton that runs", self.ok("approve", "L-001"))
+        self.assertIn("L-003: Export", self.ok("split", "L-001"))
+        self.assertIn("## Plan\n\nA shop.\n\n- [L-002: Invoice list](L-002-invoice-list.md)\n"
+                      "- [L-003: Export](L-003-export.md)\n\n### Later\n\nLogin.\n", self.text())
+        self.assertIn("## Request\n\nAs CSV.\n\n#### Columns\n\nThree.\n", self.text("L-003"))
+        self.assertIn("headings left", self.refused("split", "L-001"))
+        self.assertIn("no commit yet", self.refused("batch", "L-002"))
+
+    def test_what_a_new_projects_folder_holds(self):
+        script = SCRIPT.parents[2] / "playbook/scripts/new-project.sh"
+
+        def look(folder, **files):
+            folder.mkdir(exist_ok=True)
+            for name, text in files.items():
+                path = folder / name.replace("__", ".")
+                path.write_text(text)
+            return subprocess.run([script], cwd=folder, env=self.env, text=True, check=True,
+                                  capture_output=True).stdout.split("\n")[0]
+
+        new = self.base / "new"
+        self.assertEqual(look(new, LICENSE="MIT", __gitignore="x"), "empty")
+        self.assertTrue((new / ".git").is_dir())
+        self.assertEqual(look(new, brief__pdf="x"), "documents")
+        self.assertEqual(look(new, main__py="x"), "code")
+        old = self.base / "old"
+        self.assertEqual(look(old, main__py="x"), "code")
+        self.assertFalse((old / ".git").exists())
+        self.assertEqual(look(new / "inner"), "nested")
+        self.add("Shop", kind="project")
+        self.assertEqual(look(self.repo), "plan")
 
     def test_steps_that_are_there_stay(self):
         self.add()
@@ -308,15 +366,20 @@ class Flows(Case):
         self.assertNotIn("## Progress", self.text())
 
     def test_every_step_has_a_heading_in_the_playbook(self):
-        script = runpy.run_path(str(SCRIPT))
+        script = runpy.run_path(str(SCRIPT.with_name("flows.py")))
         first, flows = script["FIRST_STEPS"], script["FLOWS"]
         playbook = SCRIPT.parents[2] / "playbook"
         for file, steps, other in (
                 ("bug.md", first["bug"] + flows["diagnose"], set()),
                 ("feature.md", first["feature"] + flows["replan"] + [script["LAST_STEP"]],
-                 {"Each slice"})):
+                 {"Each slice"}),
+                ("refactor.md", first["refactor"] + sum(script["BUILD_STEPS"]["refactor"], []),
+                 {"Each step"}),
+                ("docs.md", first["docs"] + [script["LAST_STEP"]], {"Each file"}),
+                ("new-project.md", first["project"] + sum(script["BUILD_STEPS"]["project"], []),
+                 {"Before the issue exists"})):
             headings = set(re.findall(r"^## (.+)$", (playbook / file).read_text(), re.M))
-            self.assertEqual(headings - other, set(steps), f"{file} and issues.py don't match")
+            self.assertEqual(headings - other, set(steps), f"{file} and flows.py don't match")
 
 
 class Worktrees(Case):
@@ -457,6 +520,242 @@ class Worktrees(Case):
     def test_a_repo_without_commits(self):
         self.out("update-ref", "-d", "HEAD")
         self.assertIn("no commits yet", self.refused("worktree", "L-001"))
+
+
+class Lists(Case):
+    def begin(self, number, **options):
+        """Log a bug and take it to a worktree of its own."""
+        self.add(f"Task {number}", **options)
+        self.ok("begin", f"L-00{number}")
+        self.ok("worktree", f"L-00{number}")
+
+    def finish(self, issue):
+        for step in re.findall(r"^- \[ \] (.+)$", self.text(issue), re.M):
+            self.ok("tick", issue, step)
+        folder = self.repo / ".worktrees" / self.branch(issue).replace("/", "-")
+        (folder / f"{issue}.txt").write_text("x")
+        for arguments in (["add", "."], ["commit", "-q", "-m", issue]):
+            subprocess.run(["git", *arguments], cwd=folder, env=self.env, check=True)
+        self.ok("set", issue, "status=implemented")
+
+    def branch(self, issue):
+        return re.search(r"^Branch: (.*)$", self.text(issue), re.M)[1]
+
+    def groups(self, *arguments):
+        """{heading: [ids]} of what `batch` prints."""
+        groups = {}
+        for line in self.ok("batch", *arguments).splitlines():
+            if re.match(r"\S.*:$", line):
+                heading = groups.setdefault(line[:-1], [])
+            elif match := re.match(r"  (L-\d+)", line):
+                heading.append(match[1])
+        return groups
+
+    def test_three_at_a_time_in_the_users_order(self):
+        for number in range(1, 6):
+            self.add(f"Task {number}")
+        groups = self.groups("L-005", "L-001", "L-002", "L-003", "L-004", "L-001")
+        self.assertEqual(groups, {"Start now": ["L-005", "L-001", "L-002"],
+                                  "Starts when there is room": ["L-003", "L-004"]})
+        groups = self.groups("L-005", "L-001", "L-002", "--at-most", "2", "--running", "L-001")
+        self.assertEqual(groups["Start now"], ["L-005"])
+        self.assertEqual(groups["Running"], ["L-001"])
+
+    def test_what_can_join(self):
+        self.add("Rough", kind="feature")
+        self.add("Agreed", kind="feature")
+        self.ok("begin", "L-002", "--mode", "only plan")
+        self.ok("steps", "L-002", "--flow", "replan")
+        self.ok("approve", "L-002", "One slice")
+        self.add("Words", kind="question")
+        self.add("On the client")
+        self.ok("set", "L-004", "status=waiting")
+        every = ["L-001", "L-002", "L-003", "L-004"]
+        self.assertEqual(self.groups(*every),
+                         {"Can't run": ["L-001", "L-003", "L-004"], "Start now": ["L-002"]})
+        self.assertEqual(self.groups(*every, "--mode", "jump in")["Start now"], ["L-001", "L-002"])
+        self.assertEqual(self.groups("--planned"), {"Start now": ["L-002"]})
+        self.assertIn("No local file: L-009", self.ok("batch", "L-001", "L-009"))
+
+    def test_a_task_waits_for_what_it_needs_and_builds_on_it(self):
+        for number in range(1, 6):
+            self.add(f"Task {number}")
+        self.ok("set", "L-001", "needs=L-002")
+        self.ok("set", "L-003", "needs=L-004")
+        self.ok("set", "L-004", "needs=L-005")
+        self.assertEqual(self.groups("L-001", "L-002", "L-003", "L-004"),
+                         {"Can't run": ["L-003", "L-004"], "Start now": ["L-002"],
+                          "Waits for another task": ["L-001"]})
+        self.ok("begin", "L-002")
+        self.ok("worktree", "L-002")
+        self.finish("L-002")
+        self.assertEqual(self.groups("L-001", "L-002")["Start now"], ["L-001"])
+        self.ok("begin", "L-001")
+        self.assertIn(f"from {self.branch('L-002')} at", self.ok("worktree", "L-001"))
+        self.finish("L-001")
+        self.assertEqual(self.groups("L-001", "L-002"),
+                         {"Finished, in the order to merge them": ["L-002", "L-001"]})
+
+    def test_needing_two_unmerged_branches_is_for_the_user(self):
+        self.begin(1)
+        self.finish("L-001")
+        self.begin(2)
+        self.finish("L-002")
+        self.add("Task 3")
+        self.ok("set", "L-003", "needs=L-001,L-002")
+        self.assertIn("more than one unmerged branch", self.ok("batch", "L-003"))
+        self.git("merge", "-q", self.branch("L-001"))
+        self.assertEqual(self.groups("L-003"), {"Start now": ["L-003"]})
+
+    def test_needing_each_other_ends(self):
+        self.add("Task 1")
+        self.add("Task 2")
+        self.ok("set", "L-001", "needs=L-002")
+        self.ok("set", "L-002", "needs=L-001")
+        self.assertIn("Nothing is left to start", self.ok("batch", "L-001", "L-002"))
+
+    def test_a_parked_task_holds_back_only_what_needs_it(self):
+        self.begin(1)
+        self.ok("park", "L-001", "Up or down?")
+        self.add("Task 2")
+        self.ok("set", "L-002", "needs=L-001")
+        self.add("Task 3")
+        self.assertEqual(self.groups("L-001", "L-002", "L-003"),
+                         {"Can't run": ["L-002"], "Start now": ["L-003"],
+                          "Parked, waiting for the user": ["L-001"]})
+
+    def test_a_sub_agent_that_just_stops_parks_its_task(self):
+        self.begin(1)
+        self.assertEqual(self.groups("L-001"), {"Start now": ["L-001"]})
+        output = self.ok("batch", "L-001", "--ended", "L-001")
+        self.assertIn("stopped at the step 'Failing test'", output)
+        self.assertEqual(self.status(), "parked")
+        self.assertEqual(self.text().count("carry on from there"), 1)
+
+    def test_the_main_agent_reviews(self):
+        self.begin(1)
+        self.ok("steps", "L-001", "--flow", "diagnose")
+        self.ok("tick", "L-001", "Diagnose")
+        self.ok("tick", "L-001", "Same mistake elsewhere")
+        self.assertEqual(self.groups("L-001", "--ended", "L-001"), {"Review now": ["L-001"]})
+        self.assertEqual(self.status(), "in-progress")
+
+    def test_here_runs_one_and_stops_at_a_parked_one(self):
+        for number in (1, 2, 3):
+            self.add(f"Task {number}")
+        every = ["L-001", "L-002", "L-003", "--here"]
+        self.assertEqual(self.groups(*every)["Start now"], ["L-001"])
+        self.ok("begin", "L-001")
+        self.ok("worktree", "L-001", "--here")
+        self.ok("park", "L-001", "Up or down?")
+        output = self.ok("batch", *every)
+        self.assertIn("Held back", output)
+        self.assertIn("Nothing is left to start", output)
+
+    def test_env_files_are_asked_about_before_anything_starts(self):
+        (self.repo / ".gitignore").write_text(".env\n")
+        (self.repo / ".env").write_text("KEY=1")
+        self.add()
+        output = self.ok("batch", "L-001")
+        self.assertIn("Start nothing yet", output)
+        self.assertNotIn("Start now", output)
+        self.assertEqual(self.groups("L-001", "--env", "yes"), {"Start now": ["L-001"]})
+        self.assertEqual(self.groups("L-001"), {"Start now": ["L-001"]})
+
+
+class Dashboard(Case):
+    def start(self):
+        server = subprocess.Popen([sys.executable, SCRIPT, "dashboard", "--no-open", "--port", "0"],
+                                  cwd=self.repo, env=self.env, text=True, stdout=subprocess.PIPE)
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.wait)
+        self.addCleanup(server.kill)
+        self.address = server.stdout.readline().split()[-1]
+
+    def get(self, path, **headers):
+        request = urllib.request.Request(self.address + path, headers=headers)
+        with urllib.request.urlopen(request, timeout=20) as answer:
+            return answer.read().decode()
+
+    def sections(self):
+        found = json.loads(self.get("local"))["sections"]
+        return {name: [issue["id"] for issue in issues] for name, issues in found.items() if issues}
+
+    def test_every_status_has_its_place(self):
+        for number in range(1, 9):
+            self.add(f"Task {number}")
+        self.ok("begin", "L-001")
+        self.ok("worktree", "L-001")
+        self.ok("begin", "L-002")
+        self.ok("park", "L-002", "Up or <b>down</b>?")
+        for issue, status in (("L-003", "implemented"), ("L-004", "planned"), ("L-005", "waiting"),
+                              ("L-006", "done"), ("L-007", "declined")):
+            self.ok("set", issue, f"status={status}")
+        self.ok("set", "L-004", "needs=L-002")
+        self.start()
+        self.assertEqual({name: sorted(ids) for name, ids in self.sections().items()},
+                         {"needs": ["L-002", "L-003"], "running": ["L-001"], "ready": ["L-004"],
+                          "new": ["L-005", "L-008"], "done": ["L-006", "L-007"]})
+        data = json.loads(self.get("local"))["sections"]
+        self.assertEqual(data["running"][0]["steps"][0], [False, "Failing test"])
+        self.assertEqual(data["ready"][0]["needs"], ["L-002 (parked)"])
+        self.assertIn(["Open question", "Up or <b>down</b>?"], data["needs"][0]["details"])
+        self.assertEqual(data["needs"][0]["command"], "/playbook L-002: <your answer>")
+
+        self.ok("set", "L-008", "status=planned")
+        self.assertIn("L-008", self.sections()["ready"])
+
+    def test_a_merged_branch_is_to_close(self):
+        self.add()
+        self.git("branch", "bug/fix")
+        self.ok("set", "L-001", "status=implemented", "branch=bug/fix")
+        self.start()
+        self.assertEqual(json.loads(self.get("local"))["sections"]["needs"][0]["command"],
+                         "/issues close L-001")
+
+    def test_a_broken_file_does_not_hide_the_others(self):
+        self.add()
+        self.add("Second")
+        self.path().write_text(self.text().replace("Status: open", "Status: odd"))
+        self.path("L-002").write_text(self.text("L-002").replace("Type: bug", "Type: bug\nNeeds: L-009"))
+        self.start()
+        data = json.loads(self.get("local"))
+        self.assertIn("unknown status 'odd'", data["unreadable"][0])
+        self.assertIn("L-009", data["sections"]["new"][0]["problem"])
+
+    def test_github_issues_are_shown_and_not_saved(self):
+        tracker = self.repo / "docs/agents/issue-tracker.md"
+        tracker.write_text(tracker.read_text().replace("\n\n## Local", "\nFilter: label:accepted\n\n## Local"))
+        self.github()
+        self.add()
+        self.start()
+        found = json.loads(self.get("remote"))
+        self.assertEqual([issue["number"] for issue in found["issues"]], [123])
+        asked = Path(f"{self.gh_data}.asked")
+        self.assertIn("--search label:accepted assignee:@me", asked.read_text())
+        self.get("remote?all")
+        self.assertTrue(asked.read_text().endswith("--search label:accepted"))
+
+        self.ok("link", "L-001", "123")
+        self.github(comments=["Since Monday"], state="CLOSED")
+        before = self.text()
+        found = json.loads(self.get("remote"))
+        self.assertEqual(found["news"], {"L-001": "1 new comment, it was closed"})
+        self.assertEqual(self.text(), before)
+        self.gh_data.unlink()
+        self.assertIn("no network", json.loads(self.get("remote"))["problem"])
+
+    def test_only_this_machine_can_read_it_and_nothing_can_write(self):
+        self.add()
+        self.start()
+        self.assertIn("<!DOCTYPE html>", self.get(""))
+        for path, options in (("local", {"headers": {"Host": "evil.example"}}),
+                              ("local", {"method": "POST", "data": b"x"}),
+                              ("dashboard.py", {}), ("../issues.py", {})):
+            with self.assertRaises(urllib.error.HTTPError) as refused:
+                urllib.request.urlopen(urllib.request.Request(self.address + path, **options), timeout=20)
+            self.assertIn(refused.exception.code, (403, 404, 501))
+            refused.exception.close()
 
 
 class Remote(Case):

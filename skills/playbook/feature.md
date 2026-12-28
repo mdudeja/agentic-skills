@@ -6,7 +6,7 @@ Call `search` for the area, then read the most similar feature from its entry po
 
 - what can be reused, and the seam where this belongs
 - the terms in `GLOSSARY.md` that apply
-- anything in `docs/adr/` or the project plan that the request conflicts with
+- anything in `docs/adr/` or the project plan (the issue with the type `project`) that the request conflicts with
 
 ## Settle open questions
 

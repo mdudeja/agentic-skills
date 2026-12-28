@@ -41,6 +41,7 @@ One file per issue in `docs/issues/`, kept in git. Use the `issues` skill to rea
 
 - **`Folder`:** where the issue files go. Use another folder only if the user asked for one, and use it in the rest of this setup too.
 - **`Remote`:** `github owner/repo`, the tracker's name for anything else (`gitlab`, `jira`), or `none`.
+- **`Filter`:** optional, and only when the user asks for it. It limits which open GitHub issues are listed, in GitHub's own search words, such as `label:accepted` or `milestone:"First release"`.
 
 The "Remote tracker" section is for agents:
 

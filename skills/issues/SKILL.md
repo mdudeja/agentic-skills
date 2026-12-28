@@ -1,7 +1,7 @@
 ---
 name: issues
 description: Log, fetch and update a project's issues, across its remote tracker (GitHub, GitLab, Jira) and local issue files for requests that arrive by email, WhatsApp or phone. Use when the user pastes a client's message to log, names an issue by ID (`#123`, `L-007`), asks what is open, or closes or syncs an issue, or when another skill needs an issue's contents or keeps its progress there. Not for pull requests or for doing the work an issue asks for.
-argument-hint: "log <message> | <id> | open | close <id> | sync <id>"
+argument-hint: "log <message> | <id> | open | dashboard | close <id> | sync <id>"
 ---
 
 # Issues
@@ -68,7 +68,7 @@ An invoice with a discount code shows the discounted total, on screen and in the
 - 2026-12-27T09:30Z: also happens with percentage discounts (email, Priya)
 ```
 
-- **Type:** `bug`, `feature`, `change`, `refactor`, `docs` or `question`. A `change` alters something that already exists and was never agreed, so the user may want to quote for it.
+- **Type:** `bug`, `feature`, `change`, `refactor`, `docs`, `question`, or `project` for the one that sets up a new project. A `change` alters something that already exists and was never agreed, so the user may want to quote for it.
 - **Reported:** the date the client sent it, if known, otherwise today.
 - **Client's words:** only the sentences that carry the request. Replace phone numbers, email addresses, passwords and keys with `[removed]`, and tell the user when a password or key was there, since they may need it or want it changed.
 - Leave out sections that would be empty. Times are in UTC.
@@ -87,6 +87,10 @@ An invoice with a discount code shows the discounted total, on screen and in the
 ## List
 
 `issues.py list` brings the linked local issues up to date first, then lists them by status, followed by the open remote issues that have no local file. Report what it prints, starting with what needs the user.
+
+## Dashboard
+
+When the user asks for the dashboard, run `issues.py dashboard` in the background and give them the address it prints. It opens a read-only page of the project's issues in their browser, and runs until it is stopped. (No way to run it in the background: give the user the command.)
 
 ## Close
 
@@ -110,10 +114,12 @@ For a skill that does the work and keeps its progress in the issue. Each command
 | Command                       | When                                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `begin <id>`                  | Before starting or resuming. It says where to start, or to stop. Pass the user's answer or new request with `--comment`, and `only plan` or `jump in` with `--mode` |
-| `worktree <id>`               | After `begin`. It prints the folder to work in, on a branch of the issue's own, and sets the first steps of a bug, feature or change. `--here` stays on the current branch |
+| `worktree <id>`               | After `begin`. It prints the folder to work in, on a branch of the issue's own, and sets the first steps for its type. `--here` stays on the current branch |
 | `steps <id> "…" "…"`          | To set the steps still to do. Ticked ones stay. `--flow diagnose` or `--flow replan` uses the fixed ones                                                            |
 | `tick <id> "<step>"`          | As soon as a step is done                                                                                                                                           |
 | `untick <id> "<step>"`        | When a ticked step turns out not to be done                                                                                                                         |
 | `approve <id> "…" "…"`        | When the user has approved the plan, with the slices that build it. It adds Finish after them                                                                       |
+| `split <id>`                  | To move each `### Feature: …` of a plan to an issue of its own                                                                                                      |
 | `park <id> "<question>"`      | When only the user can decide. Then stop                                                                                                                            |
+| `batch <id> <id> …`           | For a list of tasks. It says which to start, review or report now. `--planned` takes all planned ones                                                               |
 | `set <id> status=implemented` | When every step is ticked, the work is committed and the Report is written                                                                                                                 |

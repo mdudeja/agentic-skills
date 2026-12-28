@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issues</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f2, #171a19);
+  --panel: light-dark(#fdfdfb, #1f2322);
+  --line: light-dark(#d9dcd5, #343a38);
+  --text: light-dark(#1d2422, #e4e8e4);
+  --quiet: light-dark(#5b6561, #9aa5a0);
+  --call: light-dark(#a8420f, #f0955f);
+  --call-back: light-dark(#fbeee4, #33251c);
+  --go: light-dark(#1f6b52, #6fc3a2);
+  --chosen: light-dark(#e8ece6, #2a302e);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; border-radius: 4px; }
+code, pre, .id { font-family: var(--mono); font-size: .87em; }
+[hidden] { display: none !important; }
+
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 20px 28px 16px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+#state { color: var(--quiet); flex: 1; min-width: 200px; }
+.tools { display: flex; gap: 8px; align-items: center; }
+.tools button { border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; background: var(--panel); }
+.tools button:hover { border-color: var(--quiet); }
+.tools button[aria-pressed=true] { background: var(--text); color: var(--page); border-color: var(--text); }
+.tools button:disabled { color: var(--quiet); cursor: default; }
+.notice { margin: 0 28px 12px; padding: 8px 14px; border-radius: 6px; background: var(--call-back); color: var(--call); white-space: pre-line; overflow-wrap: anywhere; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; padding: 4px 28px 48px; align-items: start; }
+section { margin-bottom: 28px; }
+h2 { margin: 0 0 6px; font-size: 15px; display: flex; gap: 8px; }
+h2 span { color: var(--quiet); font-weight: 400; }
+.rows { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; text-align: left; padding: 10px 14px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row:hover, .row[aria-current=true] { background: var(--chosen); }
+.row:focus-visible { outline-offset: -2px; }
+.id { color: var(--quiet); padding-top: 2px; overflow-wrap: anywhere; }
+.side { color: var(--quiet); font-size: 13px; padding-top: 1px; text-align: right; }
+.more { grid-column: 2 / -1; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
+.asks .more { color: var(--call); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.late { color: var(--call); }
+.news { color: var(--go); }
+.empty { color: var(--quiet); padding: 12px 14px; }
+.steps { display: flex; gap: 3px; margin-top: 5px; }
+.steps i { height: 5px; flex: 1; max-width: 44px; border-radius: 2px; background: var(--line); }
+.steps i.done { background: var(--go); }
+
+aside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 18px 22px 24px; }
+aside > .empty { padding: 0; }
+.close { float: right; color: var(--quiet); padding: 2px 6px; }
+aside h2 { font-size: 19px; line-height: 1.3; margin: 2px 0 10px; display: block; overflow-wrap: anywhere; }
+aside h3 { font-size: 14px; margin: 22px 0 4px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--quiet); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.next { margin: 14px 0 0; padding: 10px 12px; border-radius: 6px; background: var(--chosen); }
+.next div { display: flex; gap: 10px; align-items: start; }
+.next code { flex: 1; overflow-wrap: anywhere; padding-top: 2px; }
+.next button { color: var(--go); font-weight: 600; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.body code { background: var(--chosen); border-radius: 3px; padding: 1px 4px; }
+.question { border-radius: 6px; background: var(--call-back); padding: 10px 14px; }
+ol.list { margin: 0; padding: 0; list-style: none; }
+ol.list li::before { content: "○"; display: inline-block; width: 1.5em; color: var(--quiet); }
+ol.list li.done { color: var(--quiet); }
+ol.list li.done::before { content: "✓"; color: var(--go); }
+ol.list li.now { font-weight: 600; }
+ol.list li.now::before { content: "→"; color: var(--go); }
+
+@media (max-width: 860px) {
+  header, main { padding-left: 16px; padding-right: 16px; }
+  .notice { margin-left: 16px; margin-right: 16px; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  aside { position: static; max-height: none; order: -1; }
+  aside.idle { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .row .title, .row .more { grid-column: 1 / -1; }
+  .row .side { grid-column: 2; grid-row: 1; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="project">Issues</h1>
+  <div id="state" role="status">Reading…</div>
+  <div class="tools" id="tools" hidden>
+    <button id="mine" aria-pressed="true" title="GitHub issues assigned to you">Mine</button>
+    <button id="all" aria-pressed="false" title="All open GitHub issues">All</button>
+    <button id="refresh">Refresh GitHub</button>
+  </div>
+</header>
+<div class="notice" id="stopped" hidden></div>
+<div class="notice" id="unreadable" hidden></div>
+<div class="notice" id="offline" hidden></div>
+<main>
+  <div id="sections"></div>
+  <aside id="detail" class="idle" aria-label="Issue"></aside>
+</main>
+<script>
+"use strict";
+const SECTIONS = [["needs", "Needs you"], ["running", "Running"], ["ready", "Ready to build"],
+                  ["new", "Not started"], ["done", "Recently done"]];
+const LATE = 30 * 60;  // Seconds without a move before a running task stands out.
+const byId = id => document.getElementById(id);
+let here = null, there = null, everyone = false, shown = "", fetching = 0;
+
+// Issue text can come from strangers, so it only ever becomes text, never HTML.
+function make(tag, options = {}, ...children) {
+  const {data, ...rest} = options, node = Object.assign(document.createElement(tag), rest);
+  Object.assign(node.dataset, data || {});
+  node.append(...children.filter(child => child !== null && child !== ""));
+  return node;
+}
+
+function formatted(text) {
+  const pieces = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/);
+  return pieces.map((piece, i) => i % 2 === 0 ? piece
+    : piece[0] === "`" ? make("code", {}, piece.slice(1, -1)) : make("strong", {}, piece.slice(2, -2)));
+}
+
+function ago(seconds) {
+  const minutes = Math.floor((Date.now() / 1000 - seconds) / 60);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return `${Math.floor(minutes / 1440)} days ago`;
+}
+
+// The files are in UTC. The page shows local time.
+const localTimes = text => text.replace(/\b\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z/g, time =>
+  new Date(time).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}));
+
+function currentStep(issue) {
+  const at = issue.steps.findIndex(([ticked]) => !ticked);
+  return at < 0 ? null : [at + 1, issue.steps[at][1]];
+}
+
+function row(key, id, title, side, lines, extra = "") {
+  const chosen = location.hash.slice(1) === key;
+  const button = make("button", {className: `row ${extra}`, data: {key}, onclick: () => {
+    location.hash = chosen ? "" : key;
+    if (!chosen && matchMedia("(max-width: 860px)").matches) scrollTo(0, 0);
+  }}, make("span", {className: "id"}, id), make("span", {className: "title"}, title),
+      make("span", {className: "side"}, side), ...lines.map(line => make("span", {className: "more"}, line)));
+  button.setAttribute("aria-current", chosen);
+  return button;
+}
+
+function issueRow(issue, section) {
+  const step = currentStep(issue), lines = [];
+  let side = issue.type, extra = "";
+  if (issue.status === "parked") {
+    extra = "asks";
+    lines.push((issue.details.find(([name]) => name === "Open question") || ["", ""])[1]);
+  } else if (issue.status === "implemented") {
+    side = issue.merged ? "merged, to close" : "to merge";
+    lines.push(issue.fields.Branch === "here" ? "Uncommitted in your checkout" : issue.fields.Branch || "");
+  } else if (section === "running") {
+    const late = Date.now() / 1000 - issue.moved > LATE;
+    side = make("span", {className: late ? "late" : ""}, ago(issue.moved));
+    if (step) {
+      const bar = make("span", {className: "steps"},
+        ...issue.steps.map(([ticked]) => make("i", {className: ticked ? "done" : ""})));
+      bar.setAttribute("aria-hidden", true);
+      lines.push(make("span", {}, `${step[0]} of ${issue.steps.length}: ${step[1]}`, bar));
+    } else lines.push(issue.steps.length ? "All steps done" : "No steps yet");
+  } else if (section === "done") {
+    side = issue.status === "declined" ? "declined" : ago(issue.moved);
+  } else if (issue.status === "waiting") {
+    side = "on the client";
+  }
+  if (issue.needs.length && section !== "done") lines.push(`Needs ${issue.needs.join(", ")}`);
+  if (issue.problem) lines.push(make("span", {className: "late"}, issue.problem));
+  const news = there && there.news[issue.id];
+  if (news) lines.push(make("span", {className: "news"}, `On GitHub: ${news}`));
+  return row(issue.id, issue.label, issue.title, side, lines.filter(Boolean), extra);
+}
+
+function sectionOf(name, title, rows, note = "") {
+  const heading = make("h2", {}, title, make("span", {}, note || String(rows.length)));
+  return make("section", {}, heading, make("div", {className: "rows"}, ...rows));
+}
+
+function drawSections() {
+  const parts = [];
+  for (const [name, title] of SECTIONS) {
+    const rows = here.sections[name].map(issue => issueRow(issue, name));
+    if (name === "needs" && !rows.length)
+      parts.push(sectionOf(name, title, [make("div", {className: "empty"}, "Nothing right now.")], "0"));
+    else if (rows.length)
+      parts.push(sectionOf(name, title, rows,
+        name === "done" && here.closed > rows.length ? `${rows.length} of ${here.closed}` : ""));
+    if (name === "new" && there && here.github && !there.problem) {
+      const found = there.issues.map(issue => row(`remote-${issue.number}`, `#${issue.number}`, issue.title,
+        ago(new Date(issue.created) / 1000), issue.labels.length ? [issue.labels.join(", ")] : []));
+      const none = everyone ? "No other open issues." : "No other open issues are assigned to you.";
+      parts.push(sectionOf("remote", "On GitHub only",
+        found.length ? found : [make("div", {className: "empty"}, none)],
+        there.more ? `newest ${found.length}` : String(found.length)));
+    }
+  }
+  const old = document.activeElement && document.activeElement.dataset.key;
+  byId("sections").replaceChildren(...parts);
+  if (old) focusRow(old);
+}
+
+function focusRow(key) {
+  const button = [...document.querySelectorAll(".row")].find(one => one.dataset.key === key);
+  if (button) button.focus({preventScroll: true});
+}
+
+function next(why, command) {
+  if (!why) return null;
+  const copy = make("button", {onclick: async () => {
+    // A placeholder in <…> is for the user to fill in.
+    try { await navigator.clipboard.writeText(command.replace(/<[^>]+>$/, "")); copy.textContent = "Copied"; }
+    catch { copy.textContent = "Select it instead"; }
+    setTimeout(() => copy.textContent = "Copy", 1500);
+  }}, "Copy");
+  return make("div", {className: "next"}, `${why}${command ? ":" : "."}`,
+    command ? make("div", {}, make("code", {}, command), copy) : null);
+}
+
+function facts(pairs) {
+  return make("dl", {className: "facts"}, ...pairs.flatMap(([name, value]) =>
+    [make("dt", {}, name), make("dd", {}, value)]));
+}
+
+function drawDetail() {
+  const key = location.hash.slice(1), panel = byId("detail");
+  const issue = Object.values(here.sections).flat().find(one => one.id === key);
+  const remote = there && there.issues.find(one => `remote-${one.number}` === key);
+  panel.classList.toggle("idle", !issue && !remote);
+  if (!issue && !remote) {
+    panel.replaceChildren(make("div", {className: "empty"},
+      key && !(key.startsWith("remote-") && !there) ? "This issue is no longer on the page." : "Choose an issue to see its plan, question or report."));
+    return;
+  }
+  const close = make("button", {className: "close", onclick: () => { location.hash = ""; focusRow(key); }}, "Close");
+  if (remote) {
+    const link = make("a", {href: remote.url, target: "_blank", rel: "noreferrer"}, "Open on GitHub");
+    panel.replaceChildren(close, make("div", {className: "id"}, `#${remote.number}`), make("h2", {}, remote.title), link,
+      next("Start it, as a bug or a feature", `/playbook bug #${remote.number}`),
+      make("h3", {}, "Description"), make("div", {className: "body"}, ...formatted(remote.body || "None.")));
+    return;
+  }
+  const parts = [close, make("div", {className: "id"}, issue.label), make("h2", {}, issue.title),
+    facts(Object.entries(issue.fields).filter(([name]) => !["Synced", "Remote"].includes(name))
+      .map(([name, value]) => [name, localTimes(value)])),
+    next(issue.why, issue.command)];
+  const steps = issue.steps.length ? [make("h3", {}, "Progress"), make("ol", {className: "list"},
+    ...issue.steps.map(([ticked, name], at) => make("li",
+      {className: ticked ? "done" : (currentStep(issue) || [])[0] === at + 1 ? "now" : ""}, name)))] : [];
+  const sections = issue.details.map(([name, text]) => [make("h3", {}, name),
+    make("div", {className: name === "Open question" ? "body question" : "body"}, ...formatted(localTimes(text)))]);
+  const first = ["Open question", "Report"].includes((issue.details[0] || [])[0]) ? sections.splice(0, 1) : [];
+  parts.push(...first.flat(), ...steps, ...sections.flat(),
+    make("h3", {}, "File"), make("div", {className: "body"}, make("code", {}, issue.path)));
+  panel.replaceChildren(...parts.filter(Boolean));
+}
+
+function draw(force = false) {
+  if (!here) return;
+  // Redraw only when something changed, so selecting and scrolling aren't disturbed.
+  const now = JSON.stringify([here, there, everyone, location.hash, Math.floor(Date.now() / 60000)]);
+  if (now === shown || (!force && String(getSelection()))) return;
+  shown = now;
+  byId("project").textContent = document.title = here.project;
+  const count = here.sections.needs.length;
+  document.title = count ? `(${count}) ${here.project}` : here.project;
+  const total = Object.values(here.sections).flat().length;
+  byId("state").textContent = !total ? `No local issues yet in ${here.folder}`
+    : [`${count} need${count === 1 ? "s" : ""} you`, `${here.sections.running.length} running`,
+       here.filter && `GitHub filter: ${here.filter}`].filter(Boolean).join(", ");
+  byId("tools").hidden = !here.github;
+  notice("unreadable", here.unreadable.join("\n"));
+  notice("offline", there ? there.problem : "");
+  drawSections();
+  drawDetail();
+}
+
+function notice(id, text) {
+  byId(id).textContent = text;
+  byId(id).hidden = !text;
+}
+
+async function get(path) {
+  const answer = await fetch(path);
+  if (!answer.ok) throw new Error(await answer.text());
+  return answer.json();
+}
+
+async function readLocal() {
+  try {
+    here = await get("/local");
+    notice("stopped", "");
+    draw();
+  } catch (error) {
+    notice("stopped", error instanceof TypeError
+      ? "The dashboard was stopped. This is what it last read." : error.message);
+  }
+  setTimeout(readLocal, 3000);
+}
+
+async function readRemote() {
+  const turn = ++fetching, button = byId("refresh");
+  button.disabled = true;
+  button.textContent = "Fetching…";
+  let found;
+  try { found = await get(everyone ? "/remote?all" : "/remote"); }
+  catch (error) { found = {issues: [], news: {}, more: false, problem: `Couldn't fetch the GitHub issues: ${error.message}`}; }
+  if (turn !== fetching) return;  // The user switched in the meantime.
+  there = found;
+  button.disabled = false;
+  button.textContent = "Refresh GitHub";
+  draw(true);
+}
+
+function choose(all) {
+  everyone = all;
+  byId("mine").setAttribute("aria-pressed", !all);
+  byId("all").setAttribute("aria-pressed", all);
+  readRemote();
+}
+
+byId("mine").onclick = () => choose(false);
+byId("all").onclick = () => choose(true);
+byId("refresh").onclick = readRemote;
+addEventListener("hashchange", () => draw(true));
+readLocal();
+readRemote();
+</script>
+</body>
+</html>
