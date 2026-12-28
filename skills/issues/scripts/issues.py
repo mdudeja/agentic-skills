@@ -37,6 +37,19 @@ CLOSED = ["done", "declined"]
 REMOTE_LIMIT = 100
 # Ends with `approve` instead of `tick`, which is where `only plan` stops the work.
 PLAN_STEP = "Agree the plan"
+LAST_STEP = "Finish"
+# The playbook skill explains each step under a heading with the same name, in bug.md or
+# feature.md. Rename a step in both places.
+FIRST_STEPS = {
+    "bug": ["Failing test", "Cause and fix", "Apply the fix", "Same mistake elsewhere", LAST_STEP],
+    "feature": ["Explore", "Settle open questions", PLAN_STEP],
+}
+FIRST_STEPS["change"] = FIRST_STEPS["feature"]
+# What `steps --flow` switches to.
+FLOWS = {
+    "diagnose": ["Diagnose", "Same mistake elsewhere", "Review", LAST_STEP],
+    "replan": [PLAN_STEP],
+}
 
 FIELDS = ["Status", "Type", "Reported", "Mode", "Branch", "Started from",
           "Needs", "Extends", "Remote", "Synced", "Reopened"]
@@ -467,7 +480,7 @@ def print_step(issue):
         if issue.get("Mode"):
             print(f"Mode: {issue.get('Mode')}")
         if name == PLAN_STEP:
-            print(f"When the user approves: {command('approve', issue.id)} \"<step>\" \"<step>\" …")
+            print(f"When the user approves: {command('approve', issue.id)} \"<slice>\" \"<slice>\" …")
         else:
             print(f"When done: {command('tick', issue.id, name)}")
     else:
@@ -684,6 +697,11 @@ def decide_start(issue, comment):
     return True
 
 
+def reopened_unmerged(issue):
+    """Its steps depend on what the user asked for, so the script can't choose them."""
+    return "before merging" in issue.get("Reopened")
+
+
 def print_start(issue):
     if step := issue.current_step:
         print(f"{issue.label}  {issue.status}, at step {step[0]} of {len(issue.steps)}: {step[1]}")
@@ -691,7 +709,7 @@ def print_start(issue):
         print(f"{issue.label}  {issue.status}, all {len(issue.steps)} steps are done.")
     else:
         print(f"{issue.label}  {issue.status}, no steps yet.")
-        if "before merging" in issue.get("Reopened"):
+        if reopened_unmerged(issue):
             print("Reopened before it was merged: do what the user asked, then finish.")
         else:
             print("Nothing is done yet: start from the beginning.")
@@ -860,6 +878,8 @@ def do_worktree(log, options):
                 issue.set("Started from", f"{current} at {git(folder, 'rev-parse', '--short', 'HEAD')}")
         else:
             folder = open_worktree(log, issue, options.base)
+        if not issue.steps and not reopened_unmerged(issue):
+            issue.steps = [(False, name) for name in FIRST_STEPS.get(issue.get("Type"), [])]
         issue.save()
 
     print(f"Work in: {folder}")
@@ -873,15 +893,21 @@ def do_worktree(log, options):
     print()
     if issue.steps:
         print_step(issue)
+    elif reopened_unmerged(issue):
+        print(f"Next: {command('steps', issue.id)} \"<what the user asked, in a few words>\" "
+              f"\"{LAST_STEP}\"")
     else:
         print(f"Next: {command('steps', issue.id)} \"<step>\" \"<step>\" …")
 
 
 def do_steps(log, options):
+    if bool(options.flow) == bool(options.steps):
+        raise Problem("Pass either the steps or --flow.")
+    names = FLOWS[options.flow] if options.flow else options.steps
     with log.locked():
         issue = log.get(options.id)
         require_active(issue)
-        issue.steps = [s for s in issue.steps if s[0]] + [(False, name) for name in options.steps]
+        issue.steps = [s for s in issue.steps if s[0]] + [(False, name) for name in names]
         issue.save()
     print_step(issue)
 
@@ -899,7 +925,7 @@ def do_tick(log, options):
                           f"Step {number} of {len(issue.steps)} is '{name}'.")
         if name == PLAN_STEP:
             raise Problem(f"This step ends when the user approves the plan: "
-                          f"{command('approve', issue.id)} \"<step>\" \"<step>\" …")
+                          f"{command('approve', issue.id)} \"<slice>\" \"<slice>\" …")
         issue.steps = [(True, n) if i == number else (t, n)
                        for i, (t, n) in enumerate(issue.steps, 1)]
         issue.save()
@@ -926,7 +952,8 @@ def do_approve(log, options):
         require_active(issue)
         step = issue.current_step
         done = [s for s in issue.steps if s[0]] + ([(True, step[1])] if step else [])
-        issue.steps = done + [(False, name) for name in options.steps]
+        slices = [s for s in options.steps if one_line(s).casefold() != LAST_STEP.casefold()]
+        issue.steps = done + [(False, name) for name in slices + [LAST_STEP]]
         only_plan = issue.get("Mode") == "only plan"
         if only_plan:
             issue.set("Status", "planned")
@@ -1125,7 +1152,8 @@ def parse(arguments):
                      help="the user's answer on copying .env files, kept for this project")
 
     sub = add("steps", do_steps, "Set the steps still to do. Ticked ones stay.")
-    sub.add_argument("steps", nargs="+")
+    sub.add_argument("steps", nargs="*")
+    sub.add_argument("--flow", choices=FLOWS, help="use the fixed steps for this instead")
 
     sub = add("tick", do_tick, "Tick the current step and print the next.")
     sub.add_argument("step")
@@ -1133,8 +1161,9 @@ def parse(arguments):
     sub = add("untick", do_untick, "Open a ticked step again, because it wasn't done after all.")
     sub.add_argument("step")
 
-    sub = add("approve", do_approve, "Record that the user approved the plan, and its steps.")
-    sub.add_argument("steps", nargs="+", help="the steps that build the plan")
+    sub = add("approve", do_approve, "Record that the user approved the plan, and its slices.")
+    sub.add_argument("steps", nargs="+", metavar="slice",
+                     help=f"the slices that build the plan. {LAST_STEP} is added after them")
 
     sub = add("park", do_park, "Stop until the user answers a question.")
     sub.add_argument("question", help="- for standard input")

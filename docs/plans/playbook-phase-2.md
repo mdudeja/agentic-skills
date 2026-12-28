@@ -21,7 +21,7 @@ Plus small changes to `review-changes`, `diagnosing-bugs`, `prototype`, `tdd` an
 2. **A description:** log it with `issues`. If the user didn't say `bug` or `feature`, ask.
 3. **`issues.py begin <id>`**, with the mode and comment. If it says to stop, show what it printed and stop.
 4. **`issues.py worktree <id>`** prints the folder to work in.
-5. **Open the flow's file.** With no steps yet, run the `steps` command at its top. Otherwise go to the step `begin` named.
+5. **Open the flow's file.** Go to the step `worktree` printed. The script adds the steps itself, from the issue's type.
 
 The type decides the flow: `bug`, or `feature` and `change`. If the user names another type than the file has, theirs wins and the file is updated.
 
@@ -39,14 +39,15 @@ The type decides the flow: `bug`, or `feature` and `change`. If the user names a
 
 - **Review needs no rule to remember.** It is on the list only when the flow switched to `diagnosing-bugs`.
 - **"Agree the plan" can't be ticked.** Only `approve` ends it, so `only plan` always gets its chance to stop the work.
-- **If the plan turns out wrong,** `steps <id> "Agree the plan"` goes back to it. Finished slices stay ticked, and `approve` adds the new ones.
+- **If the plan turns out wrong,** `steps <id> --flow replan` goes back to it. Finished slices stay ticked, and `approve` adds the new ones.
+- **The script holds the lists,** so an agent can't drop or reword a step. It passes only the slices of a plan, or what the user asked for when reopening. The names must match the headings in `bug.md` and `feature.md`, and a test checks that.
 
 For example, step 1 of `bug.md`:
 
 > **1. Failing test.** Call `search` with the error message or the feature's name to find the code. (No indexer: grep for it.) Write a test that fails with the reported symptom.
 >
 > - **It fails with that symptom:** commit nothing yet, and tick `Failing test`.
-> - **No test reproduces it:** run `issues.py steps <id> "Diagnose" "Same mistake elsewhere" "Review" "Finish"`.
+> - **No test reproduces it:** run `issues.py steps <id> --flow diagnose`.
 
 ## The worktree command
 

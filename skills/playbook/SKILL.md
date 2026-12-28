@@ -31,9 +31,7 @@ Only bugs, features and changes have a flow so far. If the request is anything e
 2. **Run `issues.py begin <id>`** with what the user gave: `--type`, `--mode "only plan"` or `--mode "jump in"`, and `--comment` for an answer or comment.
 3. **If it says to stop,** show the user what it printed and end there.
 4. **Read [worktree.md](./worktree.md)** and run `issues.py worktree <id>`, with `--here` for that option if the user gave it.
-5. **Open the flow:** [bug.md](./bug.md) for a `bug`, [feature.md](./feature.md) for a `feature` or `change`. Go to the step the last command printed. If the issue has no steps yet:
-   - **It was reopened before merging:** run `issues.py steps <id> "<what the user asked, in a few words>" "Finish"`, and do that work test-first.
-   - **Otherwise:** run the `steps` command at the top of the flow.
+5. **Open the flow:** [bug.md](./bug.md) for a `bug`, [feature.md](./feature.md) for a `feature` or `change`. Go to the step the last command printed. If it printed a `steps` command instead, the issue was reopened before merging: run that with what the user asked, and do that work test-first.
 
 ## Rules for every flow
 

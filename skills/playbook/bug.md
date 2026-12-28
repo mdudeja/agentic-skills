@@ -1,9 +1,5 @@
 # Bug
 
-```
-issues.py steps <id> "Failing test" "Cause and fix" "Apply the fix" "Same mistake elsewhere" "Finish"
-```
-
 ## Failing test
 
 Call `search` with the error message or the feature's name to find the code. (No indexer: grep for it.) Then write a test that fails with the reported symptom.
@@ -36,7 +32,7 @@ Make the change and run the test.
 This step is on the list only when the two above lead here:
 
 ```
-issues.py steps <id> "Diagnose" "Same mistake elsewhere" "Review" "Finish"
+issues.py steps <id> --flow diagnose
 ```
 
 Call the Skill tool with "diagnosing-bugs". Give it the symptom, what you tried, and the worktree's folder. When it is done, write the cause and the fix in the issue file, commit the fix with its test, and tick this step.

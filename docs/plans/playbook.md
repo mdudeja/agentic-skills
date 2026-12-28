@@ -79,7 +79,7 @@ Should the page match Save, or Save match the page?
 - **New sections:** Plan, Cause and fix, Progress, Open question, Report. Empty ones are left out.
 - **New types:** `feature`, `refactor` and `docs`. `change` alters something that exists, and uses the feature flow.
 - **The script writes every field and tick,** always in the main checkout, even when it is called from a worktree. Two agents logging at once must never get the same number.
-- **Ticking a step prints the next one,** so ticking is how an agent moves on. The flow gives the script its steps when work starts.
+- **Ticking a step prints the next one,** so ticking is how an agent moves on. The script adds a flow's steps when work starts.
 - **When a flow stops for the user,** the question is written under Open question and the status becomes `parked`. That includes waiting for a plan to be approved.
 
 ### Where a task starts

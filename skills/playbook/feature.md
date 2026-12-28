@@ -1,9 +1,5 @@
 # Feature
 
-```
-issues.py steps <id> "Explore" "Settle open questions" "Agree the plan"
-```
-
 ## Explore
 
 Call `search` for the area, then read the most similar feature from its entry point to its tests. (No indexer: grep for it.) Look for:
@@ -43,7 +39,7 @@ After the yes:
 2. **Record the approval,** with one step per slice, named after what it delivers:
 
    ```
-   issues.py approve <id> "<slice>" "<slice>" "Finish"
+   issues.py approve <id> "<slice>" "<slice>"
    ```
 
    If it says to stop, tell the user the plan is saved and how to start the build.
@@ -52,7 +48,7 @@ After the yes:
 
 Call the Skill tool with "tdd". Tell it that the seams in the plan are confirmed. Build this slice only, commit it, and tick it.
 
-If the plan turns out to be wrong, write down why under Plan and run `issues.py steps <id> "Agree the plan"`. Finished slices stay ticked.
+If the plan turns out to be wrong, write down why under Plan and run `issues.py steps <id> --flow replan`. Finished slices stay ticked.
 
 ## Finish
 

@@ -7,6 +7,7 @@ from a JSON file, so nothing touches the network.
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -185,8 +186,8 @@ class Working(Case):
         self.assertIn("start from the beginning", self.ok("begin", "L-001", "--comment", "Wrong again"))
         self.assertEqual(self.status(), "reopened")
         self.assertNotIn("Branch:", self.text())
-        self.ok("worktree", "L-001")
-        self.assertIn("start from the beginning", self.ok("begin", "L-001"))
+        self.assertIn("step 1 of 5: Failing test", self.ok("worktree", "L-001"))
+        self.assertIn("at step 1 of 5", self.ok("begin", "L-001"))
 
         for status in ("waiting", "declined"):
             self.ok("set", "L-001", f"status={status}")
@@ -200,7 +201,7 @@ class Working(Case):
         self.ok("tick", "L-001", "Explore")
         self.ok("park", "L-001", "Is this plan right?")
         self.ok("begin", "L-001", "--comment", "yes")
-        self.assertIn("Stop here", self.ok("approve", "L-001", "Export button", "Finish"))
+        self.assertIn("Stop here", self.ok("approve", "L-001", "Export button"))
         self.assertEqual(self.status(), "planned")
         self.assertIn("step 3 of 4: Export button", self.ok("begin", "L-001"))
         self.assertEqual(self.status(), "in-progress")
@@ -210,8 +211,11 @@ class Working(Case):
         self.ok("begin", "L-001")
         self.assertIn("approve L-001", self.ok("steps", "L-001", "Agree the plan"))
         self.assertIn("approve L-001", self.refused("tick", "L-001", "Agree the plan"))
-        self.assertIn("step 2 of 3: Export button", self.ok("approve", "L-001", "Export button", "Finish"))
+        self.assertIn("step 2 of 3: Export button", self.ok("approve", "L-001", "Export button"))
         self.assertEqual(self.status(), "in-progress")
+        self.assertIn("step 2 of 2: Agree the plan", self.ok("steps", "L-001", "--flow", "replan"))
+        self.ok("approve", "L-001", "Export button", "Finish")
+        self.assertEqual(self.text().count("Finish"), 1)
 
     def test_a_tick_out_of_order_is_refused(self):
         self.add()
@@ -236,8 +240,10 @@ class Working(Case):
         self.assertIn("no ticked step", self.refused("untick", "L-001", "Failing test"))
         self.ok("tick", "L-001", "Failing test")
         self.assertIn("step 1 of 2: Failing test", self.ok("untick", "L-001", "failing test"))
-        self.ok("steps", "L-001", "Diagnose", "Finish")
-        self.assertIn("## Progress\n\n- [ ] Diagnose\n- [ ] Finish\n", self.text())
+        self.ok("steps", "L-001", "--flow", "diagnose")
+        self.assertIn("## Progress\n\n- [ ] Diagnose\n- [ ] Same", self.text())
+        self.refused("steps", "L-001")
+        self.refused("steps", "L-001", "One", "--flow", "diagnose")
 
     def test_everything_works_from_a_worktree(self):
         worktree = self.base / "shop-copy"
@@ -277,6 +283,42 @@ class Working(Case):
         self.assertEqual(self.status(), "open")
 
 
+class Flows(Case):
+    def test_the_type_decides_the_first_steps(self):
+        for number, (kind, first) in enumerate((("bug", "step 1 of 5: Failing test"),
+                                                ("feature", "step 1 of 3: Explore"),
+                                                ("change", "step 1 of 3: Explore"),
+                                                ("docs", '"<step>"')), 1):
+            self.add(kind, kind=kind)
+            self.ok("begin", f"L-00{number}")
+            self.assertIn(first, self.ok("worktree", f"L-00{number}"))
+
+    def test_steps_that_are_there_stay(self):
+        self.add()
+        self.ok("begin", "L-001")
+        self.ok("worktree", "L-001")
+        self.ok("tick", "L-001", "Failing test")
+        self.assertIn("step 2 of 5: Cause and fix", self.ok("worktree", "L-001"))
+
+    def test_reopened_before_merging_needs_steps_from_the_agent(self):
+        self.add()
+        self.ok("set", "L-001", "status=implemented")
+        self.ok("begin", "L-001", "--comment", "Also for refunds")
+        self.assertIn('"<what the user asked, in a few words>" "Finish"', self.ok("worktree", "L-001"))
+        self.assertNotIn("## Progress", self.text())
+
+    def test_every_step_has_a_heading_in_the_playbook(self):
+        script = runpy.run_path(str(SCRIPT))
+        first, flows = script["FIRST_STEPS"], script["FLOWS"]
+        playbook = SCRIPT.parents[2] / "playbook"
+        for file, steps, other in (
+                ("bug.md", first["bug"] + flows["diagnose"], set()),
+                ("feature.md", first["feature"] + flows["replan"] + [script["LAST_STEP"]],
+                 {"Each slice"})):
+            headings = set(re.findall(r"^## (.+)$", (playbook / file).read_text(), re.M))
+            self.assertEqual(headings - other, set(steps), f"{file} and issues.py don't match")
+
+
 class Worktrees(Case):
     branch = "bug/L-001-invoice-total-ignores-the-discount"
 
@@ -295,6 +337,10 @@ class Worktrees(Case):
         (folder / name).write_text(name)
         self.out("add", name, cwd=folder)
         self.out("commit", "-q", "-m", name, cwd=folder)
+
+    def tick_all(self):
+        for step in re.findall(r"^- \[ \] (.+)$", self.text(), re.M):
+            self.ok("tick", "L-001", step)
 
     def test_a_new_branch_from_the_default_one(self):
         (self.repo / "draft.txt").write_text("mine")
@@ -365,6 +411,7 @@ class Worktrees(Case):
         self.assertIn("Uncommitted files here:\n  draft.txt\n", output)
         self.assertIn("Branch: here\nStarted from: main at", self.text())
         self.assertFalse((self.repo / ".worktrees").exists())
+        self.tick_all()
         self.ok("set", "L-001", "status=implemented")
 
     def test_env_files_are_copied_only_after_a_yes(self):
@@ -401,6 +448,7 @@ class Worktrees(Case):
 
     def test_implemented_needs_everything_committed(self):
         self.ok("worktree", "L-001")
+        self.tick_all()
         (self.folder / "fix.txt").write_text("x")
         self.assertIn("fix.txt", self.refused("set", "L-001", "status=implemented"))
         self.commit("fix.txt", self.folder)

@@ -142,6 +142,9 @@ Put these before the colon to change how it works:
 
 Each task gets a branch and a folder in `.worktrees/`. It commits there and nowhere else. Merging, pushing and removing the folder are up to you.
 
+> [!WARNING]
+> **The step names are in two places, and they have to match.** `skills/issues/scripts/issues.py` puts the steps in the issue (`FIRST_STEPS` and `FLOWS`), and `skills/playbook/bug.md` and `feature.md` explain each one under a heading with the same name. If you rename, add or remove a step in one, change the other too, and run `python3 -m unittest discover tests/issues`, which checks this. If you use both skills, update them together.
+
 ## Thanks
 
 The imported skills are other people's work, shared under the MIT licence. Thank you to:

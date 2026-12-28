@@ -110,10 +110,10 @@ For a skill that does the work and keeps its progress in the issue. Each command
 | Command                       | When                                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `begin <id>`                  | Before starting or resuming. It says where to start, or to stop. Pass the user's answer or new request with `--comment`, and `only plan` or `jump in` with `--mode` |
-| `worktree <id>`               | After `begin`. It prints the folder to work in, on a branch of the issue's own. `--here` stays on the current branch                                                  |
-| `steps <id> "…" "…"`          | To set the steps still to do. Ticked ones stay                                                                                                                      |
+| `worktree <id>`               | After `begin`. It prints the folder to work in, on a branch of the issue's own, and sets the first steps of a bug, feature or change. `--here` stays on the current branch |
+| `steps <id> "…" "…"`          | To set the steps still to do. Ticked ones stay. `--flow diagnose` or `--flow replan` uses the fixed ones                                                            |
 | `tick <id> "<step>"`          | As soon as a step is done                                                                                                                                           |
 | `untick <id> "<step>"`        | When a ticked step turns out not to be done                                                                                                                         |
-| `approve <id> "…" "…"`        | When the user has approved the plan, with the steps that build it                                                                                                   |
+| `approve <id> "…" "…"`        | When the user has approved the plan, with the slices that build it. It adds Finish after them                                                                       |
 | `park <id> "<question>"`      | When only the user can decide. Then stop                                                                                                                            |
 | `set <id> status=implemented` | When every step is ticked, the work is committed and the Report is written                                                                                                                 |
