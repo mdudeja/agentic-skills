@@ -58,9 +58,14 @@ def next_command(issue, merged):
     return ("Start it" if status in ("open", "planned") else "Resume it"), f"/playbook {name}"
 
 
+def label_names(remote):
+    return [label["name"] for label in remote["labels"]]
+
+
 def describe(log, issue):
-    try:
-        needs, problem = [f"{n.label} ({n.status})" for n in unmet(log, issue)], ""
+    try:  # What a closed issue needed no longer matters.
+        unmet_needs = [] if issue.status in CLOSED else unmet(log, issue)
+        needs, problem = [f"{n.label} ({n.status})" for n in unmet_needs], ""
     except Problem as reason:
         needs, problem = [], str(reason)
     merged = is_merged(log, issue)
@@ -93,10 +98,10 @@ def local():
     sections = {"needs": groups["parked"] + finished,
                 "running": [i for status in ACTIVE for i in groups[status]],
                 "ready": groups["planned"], "new": groups["open"] + groups["waiting"],
-                "done": closed[:RECENT]}
+                "done": closed}  # All of them, so that the filter finds them.
     return {"project": log.root.name, "folder": str(log.folder), "github": log.github,
             "filter": log.settings.get("Filter", ""), "unreadable": unreadable,
-            "closed": len(closed),
+            "recent": RECENT,
             "sections": {name: [describe(log, issue) for issue in issues]
                          for name, issues in sections.items()}}
 
@@ -106,7 +111,8 @@ def remote(everyone):
     log = Log()
     if not log.github:
         tracker = log.settings.get("Remote", "none")
-        return {"issues": [], "news": {}, "more": False, "problem": "" if tracker.lower() == "none"
+        return {"issues": [], "news": {}, "labels": {}, "more": False,
+                "problem": "" if tracker.lower() == "none"
                 else f"This page can't reach {tracker}, so it shows only the local issues."}
     issues = log.issues()
     linked = {issue.get("Remote").lstrip("#") for issue in issues if issue.get("Remote")}
@@ -114,18 +120,20 @@ def remote(everyone):
               and issue.get("Status") not in CLOSED]
     try:
         with ThreadPoolExecutor(8) as pool:
-            fetched = pool.map(lambda i: github.fetch(log, i.get("Remote").lstrip("#")), follow)
+            fetched = list(pool.map(
+                lambda i: github.fetch(log, i.get("Remote").lstrip("#")), follow))
             listed = github.open_on_github(log, "number,title,labels,createdAt,url,body",
                                            "" if everyone else "assignee:@me")
             news = {issue.id: github.news(issue, there) for issue, there in zip(follow, fetched)}
     except github.Unreachable as reason:
-        return {"issues": [], "news": {}, "more": False,
+        return {"issues": [], "news": {}, "labels": {}, "more": False,
                 "problem": f"Couldn't reach GitHub: {reason}. Showing only the local issues."}
     return {"problem": "", "more": len(listed) == github.REMOTE_LIMIT,
             "news": {issue: text for issue, text in news.items() if text},
+            "labels": {issue.id: label_names(there) for issue, there in zip(follow, fetched)},
             "issues": [{"number": i["number"], "title": i["title"], "url": i["url"],
                         "created": i["createdAt"], "body": i["body"] or "",
-                        "labels": [label["name"] for label in i["labels"]]}
+                        "labels": label_names(i)}
                        for i in listed if str(i["number"]) not in linked]}
 
 

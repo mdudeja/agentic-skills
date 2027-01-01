@@ -31,7 +31,7 @@ def gh(*arguments, stdin=None):
 def fetch(log, remote_id):
     """The issue as GitHub has it now."""
     return json.loads(gh("issue", "view", remote_id, "--repo", log.github, "--json",
-                         "number,title,state,body,comments,createdAt,author,url"))
+                         "number,title,state,body,comments,createdAt,author,url,labels"))
 
 
 def by_hand(issue_id):

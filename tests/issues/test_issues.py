@@ -705,6 +705,13 @@ class Dashboard(Case):
         self.ok("set", "L-008", "status=planned")
         self.assertIn("L-008", self.sections()["ready"])
 
+    def test_every_closed_issue_is_sent_for_the_filter(self):
+        for number in range(1, 8):
+            self.add(f"Task {number}")
+            self.ok("set", f"L-00{number}", "status=done")
+        self.start()
+        self.assertEqual(len(self.sections()["done"]), 7)
+
     def test_a_merged_branch_is_to_close(self):
         self.add()
         self.git("branch", "bug/fix")
@@ -741,6 +748,7 @@ class Dashboard(Case):
         before = self.text()
         found = json.loads(self.get("remote"))
         self.assertEqual(found["news"], {"L-001": "1 new comment, it was closed"})
+        self.assertEqual(found["labels"], {"L-001": ["accepted"]})
         self.assertEqual(self.text(), before)
         self.gh_data.unlink()
         self.assertIn("no network", json.loads(self.get("remote"))["problem"])

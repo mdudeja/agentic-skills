@@ -33,6 +33,12 @@ h1 { margin: 0; font-size: 22px; line-height: 1.2; }
 .tools button:hover { border-color: var(--quiet); }
 .tools button[aria-pressed=true] { background: var(--text); color: var(--page); border-color: var(--text); }
 .tools button:disabled { color: var(--quiet); cursor: default; }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 28px 16px; }
+.filter input, .filter select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; height: 34px; }
+.filter input { width: 17em; max-width: 100%; }
+.filter input::placeholder { color: var(--quiet); opacity: 1; }
+.filter select { max-width: 16em; }
+.filter button { color: var(--go); font-weight: 600; padding: 4px 6px; }
 .notice { margin: 0 28px 12px; padding: 8px 14px; border-radius: 6px; background: var(--call-back); color: var(--call); white-space: pre-line; overflow-wrap: anywhere; }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; padding: 4px 28px 48px; align-items: start; }
@@ -78,7 +84,7 @@ ol.list li.now { font-weight: 600; }
 ol.list li.now::before { content: "→"; color: var(--go); }
 
 @media (max-width: 860px) {
-  header, main { padding-left: 16px; padding-right: 16px; }
+  header, .filter, main { padding-left: 16px; padding-right: 16px; }
   .notice { margin-left: 16px; margin-right: 16px; }
   main { grid-template-columns: minmax(0, 1fr); }
   aside { position: static; max-height: none; order: -1; }
@@ -99,6 +105,11 @@ ol.list li.now::before { content: "→"; color: var(--go); }
     <button id="refresh">Refresh GitHub</button>
   </div>
 </header>
+<div class="filter" id="filter" role="search" aria-label="Filter issues">
+  <input id="find" type="search" aria-label="Filter by issue ID" placeholder="Issue ID, like L-007 or #123" autocomplete="off" spellcheck="false">
+  <select id="label" aria-label="Filter by label or type"></select>
+  <button id="clear" hidden>Clear</button>
+</div>
 <div class="notice" id="stopped" hidden></div>
 <div class="notice" id="unreadable" hidden></div>
 <div class="notice" id="offline" hidden></div>
@@ -156,6 +167,38 @@ function row(key, id, title, side, lines, extra = "") {
   return button;
 }
 
+// "L-007", "l-7" and "7" are the same ID.
+const plainId = text => text.trim().toLowerCase().replace(/(^|-)0+(?=\d)/g, "$1");
+const filtering = () => Boolean(plainId(byId("find").value) || byId("label").value);
+
+function matches(ids, labels) {
+  const wanted = plainId(byId("find").value), label = byId("label").value;
+  return (!label || labels.some(one => one.toLowerCase() === label))
+    && (!wanted || ids.filter(Boolean).map(plainId).some(id =>
+      [id, `#${id}`, id.replace(/^.*-/, "")].some((form, at) =>
+        (at !== 1 || /^\d+$/.test(id)) && form.startsWith(wanted))));
+}
+
+// Local issues have no labels of their own, so their type counts as one.
+const labelsOf = issue => [issue.type, ...(there && there.labels[issue.id] || [])].filter(Boolean);
+const matchesLocal = issue => matches([issue.id, issue.remote], labelsOf(issue));
+const matchesRemote = issue => matches([String(issue.number)], issue.labels);
+
+function drawLabels() {
+  const select = byId("label"), chosen = select.value, names = new Map();
+  const all = [...Object.values(here.sections).flat().flatMap(labelsOf),
+               ...(there ? there.issues.flatMap(issue => issue.labels) : [])];
+  for (const name of all) if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  // Keep the chosen one while a refresh doesn't have it.
+  if (chosen && !names.has(chosen)) names.set(chosen, select.selectedOptions[0].textContent);
+  const options = [["", "All labels and types"], ...[...names].sort(([a], [b]) => a.localeCompare(b))];
+  // Replacing the options closes the list if it is open.
+  if (JSON.stringify(options) === select.dataset.options) return;
+  select.dataset.options = JSON.stringify(options);
+  select.replaceChildren(...options.map(([value, name]) => make("option", {value}, name)));
+  select.value = chosen;
+}
+
 function issueRow(issue, section) {
   const step = currentStep(issue), lines = [];
   let side = issue.type, extra = "";
@@ -192,22 +235,31 @@ function sectionOf(name, title, rows, note = "") {
 }
 
 function drawSections() {
-  const parts = [];
+  const parts = [], filtered = filtering();
   for (const [name, title] of SECTIONS) {
-    const rows = here.sections[name].map(issue => issueRow(issue, name));
-    if (name === "needs" && !rows.length)
+    const issues = filtered ? here.sections[name].filter(matchesLocal)
+      : name === "done" ? here.sections.done.slice(0, here.recent) : here.sections[name];
+    const rows = issues.map(issue => issueRow(issue, name));
+    if (name === "needs" && !rows.length && !filtered)
       parts.push(sectionOf(name, title, [make("div", {className: "empty"}, "Nothing right now.")], "0"));
     else if (rows.length)
-      parts.push(sectionOf(name, title, rows,
-        name === "done" && here.closed > rows.length ? `${rows.length} of ${here.closed}` : ""));
+      parts.push(sectionOf(name, name === "done" && filtered ? "Done" : title, rows,
+        here.sections[name].length > rows.length ? `${rows.length} of ${here.sections[name].length}` : ""));
     if (name === "new" && there && here.github && !there.problem) {
-      const found = there.issues.map(issue => row(`remote-${issue.number}`, `#${issue.number}`, issue.title,
+      const found = there.issues.filter(matchesRemote).map(issue => row(`remote-${issue.number}`, `#${issue.number}`, issue.title,
         ago(new Date(issue.created) / 1000), issue.labels.length ? [issue.labels.join(", ")] : []));
       const none = everyone ? "No other open issues." : "No other open issues are assigned to you.";
-      parts.push(sectionOf("remote", "On GitHub only",
+      if (found.length || !filtered) parts.push(sectionOf("remote", "On GitHub only",
         found.length ? found : [make("div", {className: "empty"}, none)],
-        there.more ? `newest ${found.length}` : String(found.length)));
+        filtered && there.issues.length > found.length ? `${found.length} of ${there.issues.length}`
+          : there.more ? `newest ${found.length}` : String(found.length)));
     }
+  }
+  if (filtered && !parts.length) {
+    const hint = !here.github || (there && there.problem) ? "" : !there ? " Still reading GitHub…"
+      : !everyone ? " Only GitHub issues assigned to you were searched. Choose All to search the others."
+      : there.more ? " Only the newest open GitHub issues were searched." : "";
+    parts.push(make("div", {className: "empty"}, `No issue matches this filter.${hint}`));
   }
   const old = document.activeElement && document.activeElement.dataset.key;
   byId("sections").replaceChildren(...parts);
@@ -256,7 +308,8 @@ function drawDetail() {
   }
   const parts = [close, make("div", {className: "id"}, issue.label), make("h2", {}, issue.title),
     facts(Object.entries(issue.fields).filter(([name]) => !["Synced", "Remote"].includes(name))
-      .map(([name, value]) => [name, localTimes(value)])),
+      .map(([name, value]) => [name, localTimes(value)])
+      .concat(there && (there.labels[issue.id] || []).length ? [["Labels", there.labels[issue.id].join(", ")]] : [])),
     next(issue.why, issue.command)];
   const steps = issue.steps.length ? [make("h3", {}, "Progress"), make("ol", {className: "list"},
     ...issue.steps.map(([ticked, name], at) => make("li",
@@ -272,7 +325,8 @@ function drawDetail() {
 function draw(force = false) {
   if (!here) return;
   // Redraw only when something changed, so selecting and scrolling aren't disturbed.
-  const now = JSON.stringify([here, there, everyone, location.hash, Math.floor(Date.now() / 60000)]);
+  const now = JSON.stringify([here, there, everyone, byId("find").value, byId("label").value,
+    location.hash, Math.floor(Date.now() / 60000)]);
   if (now === shown || (!force && String(getSelection()))) return;
   shown = now;
   byId("project").textContent = document.title = here.project;
@@ -285,6 +339,8 @@ function draw(force = false) {
   byId("tools").hidden = !here.github;
   notice("unreadable", here.unreadable.join("\n"));
   notice("offline", there ? there.problem : "");
+  byId("clear").hidden = !filtering();
+  drawLabels();
   drawSections();
   drawDetail();
 }
@@ -318,7 +374,7 @@ async function readRemote() {
   button.textContent = "Fetching…";
   let found;
   try { found = await get(everyone ? "/remote?all" : "/remote"); }
-  catch (error) { found = {issues: [], news: {}, more: false, problem: `Couldn't fetch the GitHub issues: ${error.message}`}; }
+  catch (error) { found = {issues: [], news: {}, labels: {}, more: false, problem: `Couldn't fetch the GitHub issues: ${error.message}`}; }
   if (turn !== fetching) return;  // The user switched in the meantime.
   there = found;
   button.disabled = false;
@@ -336,6 +392,12 @@ function choose(all) {
 byId("mine").onclick = () => choose(false);
 byId("all").onclick = () => choose(true);
 byId("refresh").onclick = readRemote;
+byId("find").oninput = byId("label").onchange = () => draw(true);
+byId("clear").onclick = () => {
+  byId("find").value = byId("label").value = "";
+  draw(true);
+  byId("find").focus();
+};
 addEventListener("hashchange", () => draw(true));
 readLocal();
 readRemote();

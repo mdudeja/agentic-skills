@@ -223,7 +223,9 @@ python3 <skills-folder>/issues/scripts/issues.py dashboard
 
 In [agentic.nvim](https://github.com/mdudeja/agentic.nvim), run `:AgenticDashboard` or press `<leader>ai`. The dashboard binds locally, remains running until stopped, and assigns each project the next available port starting from 4747.
 
-To filter GitHub issues, add a setting such as `Filter: label:accepted` in `docs/agents/issue-tracker.md`.
+Filter the page by issue ID (`L-007`, `7` or `#123`), by label, or both. The type of a local issue counts as a label, and the filter also finds closed issues that are no longer under "Recently done".
+
+To limit which GitHub issues the page reads, add a setting such as `Filter: label:accepted` in `docs/agents/issue-tracker.md`.
 
 ## Using commit-message
 
